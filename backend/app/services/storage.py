@@ -1,4 +1,4 @@
-"""Storage interfaces used by the services, plus a TEMPORARY in-memory test double.
+"""Storage protocols (users, sessions, listings) plus a TEMPORARY in-memory test double.
 
 TEST DOUBLE — NOT THE DATABASE. Master plan 8.B allows the API to run on
 temporary test doubles until Нурбек's SQLAlchemy models and repositories land
@@ -10,7 +10,7 @@ and is lost on restart.
 
 import threading
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -34,6 +34,26 @@ class SessionRecord:
     revoked_at: datetime | None = None
 
 
+@dataclass(frozen=True)
+class ListingRecord:
+    id: UUID
+    owner_id: UUID
+    type: str  # ListingType value
+    status: str  # ListingStatus value
+    title: str
+    description: str
+    category: str  # Category value
+    city: str
+    approximate_location: str | None
+    event_date: date | None
+    contact_method: str | None
+    contact_value: str | None
+    contact_consent: bool
+    photo_path: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
 class EmailTakenError(Exception):
     """Raised when a user with the same normalised email already exists."""
 
@@ -50,7 +70,12 @@ class SessionRepository(Protocol):
     def revoke_session(self, session_id: UUID, revoked_at: datetime) -> None: ...
 
 
-class InMemoryStore(UserRepository, SessionRepository):
+class ListingRepository(Protocol):
+    def add_listing(self, listing: ListingRecord) -> None: ...
+    def get_listing(self, listing_id: UUID) -> ListingRecord | None: ...
+
+
+class InMemoryStore(UserRepository, SessionRepository, ListingRepository):
     """TEST DOUBLE — replace with the PostgreSQL repositories from DB-04."""
 
     def __init__(self) -> None:
@@ -59,6 +84,7 @@ class InMemoryStore(UserRepository, SessionRepository):
         self._users_by_email: dict[str, UUID] = {}
         self._sessions: dict[UUID, SessionRecord] = {}
         self._sessions_by_hash: dict[str, UUID] = {}
+        self._listings: dict[UUID, ListingRecord] = {}
 
     # users
     def add_user(self, user: UserRecord) -> None:
@@ -90,3 +116,11 @@ class InMemoryStore(UserRepository, SessionRepository):
             session = self._sessions.get(session_id)
             if session and session.revoked_at is None:
                 self._sessions[session_id] = replace(session, revoked_at=revoked_at)
+
+    # listings
+    def add_listing(self, listing: ListingRecord) -> None:
+        with self._lock:
+            self._listings[listing.id] = listing
+
+    def get_listing(self, listing_id: UUID) -> ListingRecord | None:
+        return self._listings.get(listing_id)

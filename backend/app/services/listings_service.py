@@ -1,0 +1,67 @@
+"""Create and read listings (BE-04, master plan 2.3, 5.2, US-03/US-04/US-08)."""
+
+from collections.abc import Callable
+from datetime import date, datetime, timedelta
+from uuid import UUID, uuid4
+
+from app.schemas.listings import ListingCreate, ListingStatus
+from app.services.storage import ListingRecord, ListingRepository
+
+# Dates are entered by people in Kazakhstan (UTC+5); "today" is judged there.
+KZ_OFFSET = timedelta(hours=5)
+
+
+class EventDateInFuture(Exception):
+    pass
+
+
+class ListingNotFound(Exception):
+    pass
+
+
+class ListingsService:
+    def __init__(self, listings: ListingRepository, clock: Callable[[], datetime]) -> None:
+        self._listings = listings
+        self._now = clock
+
+    def today_in_kazakhstan(self) -> date:
+        return (self._now() + KZ_OFFSET).date()
+
+    def create(self, owner_id: UUID, data: ListingCreate) -> ListingRecord:
+        if data.event_date and data.event_date > self.today_in_kazakhstan():
+            raise EventDateInFuture
+        now = self._now()
+        consent = data.contact_consent
+        listing = ListingRecord(
+            id=uuid4(),
+            owner_id=owner_id,
+            type=data.type.value,
+            status=ListingStatus.ACTIVE.value,
+            title=data.title,
+            description=data.description,
+            category=data.category.value,
+            city=data.city,
+            approximate_location=data.approximate_location,
+            event_date=data.event_date,
+            # Stored only with explicit consent (2.3); the registration email is never used.
+            contact_method=data.contact_method.value if consent and data.contact_method else None,
+            contact_value=data.contact_value if consent else None,
+            contact_consent=consent,
+            photo_path=None,  # BE-07
+            created_at=now,
+            updated_at=now,
+        )
+        self._listings.add_listing(listing)
+        return listing
+
+    def get_visible(self, listing_id: UUID, viewer_id: UUID | None) -> ListingRecord:
+        """ACTIVE listings are public; RETURNED ones only for their author (5.2).
+
+        Everyone else gets "not found", so closed listings do not leak.
+        """
+        listing = self._listings.get_listing(listing_id)
+        if listing is None:
+            raise ListingNotFound
+        if listing.status != ListingStatus.ACTIVE and listing.owner_id != viewer_id:
+            raise ListingNotFound
+        return listing
