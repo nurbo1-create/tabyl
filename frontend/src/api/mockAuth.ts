@@ -1,7 +1,7 @@
 /*
- * MOCK ONLY — in-memory auth that mimics the contract (5.1) so the screens can
- * be built before BE-02/BE-03. Nothing is persisted: a reload signs you out.
- * The demo account is synthetic and exists only in mock builds.
+ * ТЕК MOCK: келісімшартты (5.1) қайталайтын жадтағы auth, экрандарды BE-02/BE-03
+ * дайын болғанға дейін жасау үшін. Ештеңе сақталмайды: бетті жаңартсаң, шығып кетесің.
+ * Демо аккаунт синтетикалық және тек mock жинағында болады.
  */
 import type { AuthApi } from './auth'
 import { ApiError } from './errors'
@@ -17,7 +17,7 @@ export const DEMO_USER: Required<User> = {
 }
 export const DEMO_PASSWORD = 'demo-password'
 
-/** Failed logins in a row before the mock answers 429, like the backend rate limit. */
+/** Mock 429 қайтарғанға дейінгі қатарынан сәтсіз кірулер саны (backend лимиті сияқты). */
 const MAX_FAILED_LOGINS = 5
 
 interface StoredUser {

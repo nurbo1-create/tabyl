@@ -1,4 +1,5 @@
-// Kazakh is the default interface language.
+// Интерфейстің қазақша мәтіндері. Қазақ тілі әдепкі тіл.
+// Кілттер ru.ts-пен бірдей болуы керек: TypeScript оны Messages түрі арқылы тексереді.
 export const kk = {
   'app.name': 'Tabyl',
   'app.tagline': 'Жоғалған және табылған заттар',

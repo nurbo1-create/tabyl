@@ -5,8 +5,8 @@ import { DEMO_PASSWORD, DEMO_USER } from './mockAuth'
 import { createMockBackend } from './mockBackend'
 
 /**
- * The real backend is the default. Synthetic data is used only when the build
- * explicitly sets VITE_API_MODE=mock (`npm run dev:mock`).
+ * Әдепкіде нақты backend қолданылады. Синтетикалық деректер тек жинақта
+ * VITE_API_MODE=mock анық көрсетілгенде қосылады (`npm run dev:mock`).
  */
 export function createApi(mode: string | undefined = import.meta.env.VITE_API_MODE): Api {
   if (mode === 'mock') {

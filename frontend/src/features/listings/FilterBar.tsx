@@ -7,12 +7,12 @@ import styles from './FilterBar.module.css'
 import { filtersKey, hasFilters } from './filters'
 import type { ListingFilters } from './filters'
 
-// Suggestions only; any city can be typed.
+// Тек ұсыныстар; кез келген қаланы жазуға болады.
 const CITY_SUGGESTIONS = ['Астана', 'Алматы', 'Шымкент', 'Қарағанды', 'Ақтөбе', 'Павлодар']
 
 /**
- * Text fields apply on submit (Enter or the button), selects apply at once.
- * The parent owns the URL; this component only reports the next filters.
+ * Каталог сүзгілері. Мәтін өрістері жіберген кезде (Enter немесе батырма), ал тізімдер бірден қолданылады.
+ * URL-ді ата-компонент басқарады; бұл компонент тек жаңа сүзгілерді хабарлайды.
  */
 export function FilterBar({
   value,
@@ -25,7 +25,7 @@ export function FilterBar({
   const [q, setQ] = useState(value.q ?? '')
   const [city, setCity] = useState(value.city ?? '')
 
-  // Keep the text fields in sync when the URL changes from outside (back button, reset).
+  // URL сырттан өзгерсе (артқа батырмасы, тазалау), мәтін өрістерін сәйкестендіреміз.
   const key = filtersKey(value)
   const [syncedKey, setSyncedKey] = useState(key)
   if (syncedKey !== key) {

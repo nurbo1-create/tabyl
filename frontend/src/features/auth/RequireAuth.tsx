@@ -3,12 +3,13 @@ import { useI18n } from '../../i18n/useI18n'
 import type { FromState } from './returnPath'
 import { useAuth } from './useAuth'
 
-/** Protects child routes: anonymous visitors are sent to /login and brought back afterwards. */
+/** Ішкі маршруттарды қорғайды: қонақ /login бетіне жіберіледі, кіргеннен кейін кері қайтарылады. */
 export function RequireAuth() {
   const auth = useAuth()
   const { t } = useI18n()
   const location = useLocation()
 
+  // Сервер жауап бергенше «тексерілуде» хабарламасы көрсетіледі.
   if (auth.status === 'loading') {
     return (
       <p role="status" aria-live="polite">
@@ -17,8 +18,9 @@ export function RequireAuth() {
     )
   }
   if (auth.status === 'anonymous') {
-    // Logging out on a protected page goes to the catalog, not to the login form.
+    // Қорғалған бетте шыққанда кіру формасына емес, каталогқа өтеміз.
     if (auth.signedOut) return <Navigate to="/" replace />
+    // Қайтатын мекенжайды router state-ке жазамыз.
     const state: FromState = { from: `${location.pathname}${location.search}` }
     return <Navigate to="/login" replace state={state} />
   }

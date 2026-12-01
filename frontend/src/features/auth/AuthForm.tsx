@@ -7,11 +7,12 @@ import { authErrorMessage, NAME_MAX, PASSWORD_MAX, validateAuthForm } from './au
 import type { AuthField, AuthFormErrors, AuthFormValues } from './authValidation'
 import styles from './AuthForm.module.css'
 
+// Форманың бастапқы бос мәндері.
 const EMPTY: AuthFormValues = { display_name: '', email: '', password: '' }
 
 /**
- * Login and registration form. `onSubmit` talks to the API; any error it
- * throws is shown as a friendly message (401/409/429/network), never raw.
+ * Кіру және тіркелу формасы. `onSubmit` API-мен сөйлеседі; ол лақтырған кез келген қате
+ * түсінікті хабарламаға айналады (401/409/429/желі), сервердің шикі мәтіні көрсетілмейді.
  */
 export function AuthForm({
   mode,
@@ -28,15 +29,18 @@ export function AuthForm({
   const [submitError, setSubmitError] = useState<MessageKey | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
+  // Тіркелуде аты да сұралады, кіруде тек email мен құпиясөз.
   const fields: AuthField[] = mode === 'register' ? ['display_name', 'email', 'password'] : ['email', 'password']
   const id = (field: AuthField) => `${mode}-${field.replace('_', '-')}`
 
+  // Өріс өзгергенде мәнін жаңартып, сол өрістің қатесін алып тастаймыз.
   const change = (field: AuthField) => (event: ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value
     setValues((prev) => ({ ...prev, [field]: value }))
     setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev))
   }
 
+  // Өріске ортақ атрибуттар: id, мән, onChange және экран оқу құралдарына арналған aria-*.
   const control = (field: AuthField, hint = false) => {
     const fieldId = id(field)
     return {
@@ -57,6 +61,7 @@ export function AuthForm({
     if (submitting) return
     setSubmitError(null)
 
+    // Алдымен браузерде тексереміз; қате болса, бірінші қате өріске фокус қоямыз.
     const found = validateAuthForm(values, mode)
     setErrors(found)
     const firstInvalid = fields.find((field) => found[field])
@@ -69,6 +74,7 @@ export function AuthForm({
     try {
       await onSubmit({ ...values, email: values.email.trim(), display_name: values.display_name.trim() })
     } catch (error) {
+      // Сервер қатесінен кейін құпиясөз өрісін тазалаймыз.
       setSubmitError(authErrorMessage(error, mode))
       setValues((prev) => ({ ...prev, password: '' }))
       setSubmitting(false)

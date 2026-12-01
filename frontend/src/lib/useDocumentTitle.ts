@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-/** Sets the browser tab title to "<page> · Tabyl" while the page is shown. */
+/** Бет көрсетіліп тұрғанда браузер қойындысының атауын "<бет> · Tabyl" етеді. */
 export function useDocumentTitle(title: string | null | undefined) {
   useEffect(() => {
     document.title = title ? `${title} · Tabyl` : 'Tabyl'

@@ -1,3 +1,5 @@
+// Тіркелу беті: аккаунт жасайды да, бірден сол email мен құпиясөз арқылы кіреді.
+
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { AuthForm } from '../features/auth/AuthForm'
@@ -12,6 +14,7 @@ export function RegisterPage() {
   const navigate = useNavigate()
   const returnTo = safeReturnPath(location.state)
 
+  // Кіріп қойған пайдаланушыны бірден қайту мекенжайына жібереміз.
   if (status === 'authenticated') return <Navigate to={returnTo} replace />
 
   return (
@@ -24,7 +27,7 @@ export function RegisterPage() {
           try {
             await login({ email, password })
           } catch {
-            // The account exists; let the person sign in by hand.
+            // Аккаунт жасалды, бірақ кіру сәтсіз: адам кіру бетінде қолмен кіреді.
             navigate('/login', { replace: true, state: location.state })
           }
         }}

@@ -1,3 +1,5 @@
+// Хабарландырудың толық беті: фото, сипаттама, деректер және (автор рұқсат етсе) байланыс.
+
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useApi } from '../api/ApiProvider'
 import { ApiError } from '../api/errors'
@@ -19,6 +21,7 @@ export function ListingDetailsPage() {
   const { listings } = useApi()
   const { id = '' } = useParams()
   const { state, retry } = useAsync(`listing:${id}`, (signal) => listings.get(id, signal))
+  // Жаңа хабарландыру жасалғаннан кейін осында келсек, «жарияланды» хабарламасын көрсетеміз.
   const navState = useLocation().state as Partial<CreatedState> | null
   const created = navState?.created ? navState : null
   const notFound = state.status === 'error' && state.error instanceof ApiError && state.error.isNotFound
@@ -57,8 +60,10 @@ export function ListingDetailsPage() {
   )
 }
 
+/** Хабарландыру деректері: фото, түр, атау, сипаттама, санат, қала, күндер және байланыс. */
 function Details({ listing }: { listing: ListingDetails }) {
   const { t, locale } = useI18n()
+  // Байланыс тек автор келісім берсе ғана келеді (екі өріс те бар болуы керек).
   const hasContact = Boolean(listing.contact_method && listing.contact_value)
 
   return (
@@ -131,6 +136,7 @@ function Details({ listing }: { listing: ListingDetails }) {
   )
 }
 
+/** Байланыс жолы: мән қатаң тексеруден өтсе ғана сілтеме болады (contactHref). */
 function ContactLine({
   method,
   value,

@@ -1,20 +1,24 @@
+// Хабарландырулар API: каталог, толық бет, жасау, фото жүктеу, «Менің хабарландыруларым», мәртебе.
+
 import { buildQuery, requestJson } from './http'
 import type { ListingDetails, ListingQuery, ListingSummary, NewListingInput, Page } from './types'
 
+/** Нақты backend те, mock та осы әдістерді іске асырады. */
 export interface ListingsApi {
   list(query: ListingQuery, signal?: AbortSignal): Promise<Page<ListingSummary>>
   get(id: string, signal?: AbortSignal): Promise<ListingDetails>
   create(input: NewListingInput): Promise<ListingDetails>
   uploadPhoto(id: string, file: File): Promise<ListingDetails>
-  /** GET /listings/mine — the author's own listings, RETURNED included. */
+  /** GET /listings/mine: автордың өз хабарландырулары, RETURNED мәртебесіндегілер де. */
   mine(query: Pick<ListingQuery, 'page' | 'page_size'>, signal?: AbortSignal): Promise<Page<ListingSummary>>
-  /** PATCH /listings/{id}/status — only the author, ACTIVE → RETURNED. */
+  /** PATCH /listings/{id}/status: тек автор, ACTIVE → RETURNED. */
   markReturned(id: string): Promise<ListingDetails>
 }
 
 export const httpListingsApi: ListingsApi = {
   list: (query, signal) =>
     requestJson<Page<ListingSummary>>(`/listings${buildQuery({ ...query })}`, { signal }),
+  // encodeURIComponent: id мекенжайға қауіпсіз қойылады.
   get: (id, signal) =>
     requestJson<ListingDetails>(`/listings/${encodeURIComponent(id)}`, { signal }),
   create: (input) =>
@@ -23,6 +27,7 @@ export const httpListingsApi: ListingsApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
     }),
+  // Фото хабарландыру жасалғаннан кейін бөлек сұраныспен, multipart/form-data түрінде жүктеледі.
   uploadPhoto: (id, file) => {
     const body = new FormData()
     body.append('image', file)
