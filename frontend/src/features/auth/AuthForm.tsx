@@ -3,8 +3,8 @@ import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import { describedBy, FormField } from '../../components/FormField'
 import { useI18n } from '../../i18n/useI18n'
 import type { MessageKey } from '../../i18n/kk'
-import { authErrorMessage, NAME_MAX, PASSWORD_MAX, validateAuthForm } from './authForm'
-import type { AuthField, AuthFormErrors, AuthFormValues } from './authForm'
+import { authErrorMessage, NAME_MAX, PASSWORD_MAX, validateAuthForm } from './authValidation'
+import type { AuthField, AuthFormErrors, AuthFormValues } from './authValidation'
 import styles from './AuthForm.module.css'
 
 const EMPTY: AuthFormValues = { display_name: '', email: '', password: '' }
