@@ -13,6 +13,7 @@ python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 
+alembic upgrade head
 uvicorn app.main:app --reload --port 8000   # API on http://localhost:8000
 pytest                                       # API tests
 ruff check .                                 # lint
@@ -69,6 +70,7 @@ Read from environment variables with the `TABYL_` prefix (or a local `.env`, whi
 | `TABYL_ALLOWED_ORIGINS` | `[]` | Extra origins allowed for state-changing requests (JSON list); same origin always allowed; never `*` |
 | `TABYL_LOGIN_MAX_FAILURES` / `_PER_IP` / `TABYL_LOGIN_WINDOW_MINUTES` | `5` / `20` / `15` | Login rate limit |
 | `TABYL_MEDIA_DIR` | `media` | Folder for listing photos (`/app/media` in the Docker image) |
+| `TABYL_DATABASE_URL` | `sqlite:///./tabyl.sqlite3` | SQLite database URL (`sqlite:////app/data/tabyl.sqlite3` in the Docker image) |
 | `TABYL_MAX_PHOTO_BYTES` | `5242880` | Photo size limit (5 MiB) |
 
 ## Auth and sessions
@@ -90,12 +92,11 @@ Read from environment variables with the `TABYL_` prefix (or a local `.env`, whi
   `429 Too many login attempts, try again later` with `Retry-After`; while locked even the right
   password waits. A successful login clears the email's counter. In memory, per process (demo).
 
-## Temporary storage (TEST DOUBLE)
+## Storage
 
-Until Нурбек's PostgreSQL models and repositories land (DB-02..DB-04), users, sessions and listings live in
-`app/services/storage.py::InMemoryStore` — in process memory, **lost on restart**. Services depend
-only on the `UserRepository` / `SessionRepository` / `ListingRepository` protocols, whose fields follow master plan 6.1,
-so the database implementation plugs in without changing routers.
+The API persists users, sessions, and listings in SQLite. The Docker image runs
+`alembic upgrade head` before starting Uvicorn. Local runs can apply it from
+`backend/`. Tests using `TABYL_ENV=test` default to `InMemoryStore`.
 
 ## Error format
 

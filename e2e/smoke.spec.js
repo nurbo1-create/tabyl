@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test')
+const { execFileSync } = require('node:child_process')
 
 test('registration, listing, search and return using the real API', async ({ page }) => {
   const unique = `${Date.now()}${Math.floor(Math.random() * 100000)}`
@@ -17,6 +18,17 @@ test('registration, listing, search and return using the real API', async ({ pag
   await page.locator('#listing-city').fill('Astana')
   await page.locator('form button[type=submit]').click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
+
+  if (process.env.TABYL_E2E_BACKEND) {
+    execFileSync('docker', ['restart', process.env.TABYL_E2E_BACKEND], { timeout: 60000 })
+    await expect.poll(async () => {
+      try {
+        return (await page.request.get('/api/v1/listings')).status()
+      } catch {
+        return 0
+      }
+    }, { timeout: 60000 }).toBe(200)
+  }
 
   await page.goto(`/?q=${encodeURIComponent(title)}`)
   await expect(page.getByRole('link', { name: title })).toBeVisible()

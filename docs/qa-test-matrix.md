@@ -1,0 +1,47 @@
+# Tabyl: QA matrix and release checklist
+
+Owner: DevOps / QA. Record the exact commit, environment, date and evidence for each run. Use synthetic data only. PASS applies only to the stated check and revision, not to the entire MVP. Re-run after relevant changes.
+
+## Recorded checks — 2026-12-01
+
+Local Compose smoke used branch chore/ops-01-compose-ci at db9a967 plus the SQLite volume changes subsequently proposed in [PR #24](https://github.com/nurbo1-create/tabyl/pull/24). API integration with SQLite was not present in that build.
+
+| Check | Result | Evidence / scope |
+| --- | --- | --- |
+| PR #24 CI | PASS | [Run 46648747077](https://github.com/nurbo1-create/tabyl/actions/runs/46648747077) passed for commit 224ccb0: backend checks and frontend tests/build. |
+| Compose configuration and startup | PASS | Local Windows Docker Desktop: Compose config validated; backend healthy and frontend returned HTTP 200. |
+| SQLite volume write and restart | PASS | A separate synthetic SQLite file was written as the backend container user and read after backend restart. This does not verify application persistence. |
+| Frontend dependency audit | PASS | npm audit --audit-level=high in the local frontend container reported 0 vulnerabilities on 2026-12-01. This is not a backend, container-image, or complete security audit. |
+| Registration via API proxy | PASS | Using synthetic data through localhost:5173, registration returned 201, login 200, listing creation 201, search found the listing, marking returned returned 200 and removed it from active search, logout returned 204, and protected access then returned 401. CSRF cookie/header and local Origin were used. This checks the API with in-memory storage, not the browser workflow or SQLite persistence. |
+| Registration via in-app browser | INVESTIGATE | Registration returned 403. A separate local HTTP request with CSRF returned 201; cause and behaviour in a normal browser remain unconfirmed. Do not treat this as a full application pass. |
+| End-to-end scenario with SQLite | NOT RUN | DB-04 repositories and API integration were not in the tested build. A successful volume test is not an end-to-end persistence test. |
+
+## Acceptance matrix
+
+Run against an isolated environment using a known commit. Record result and link logs or PR run for each item.
+
+| Area | Procedure and expected result | Status |
+| --- | --- | --- |
+| Startup | Follow README on a clean environment; frontend, backend health and dependencies start. | NOT RUN on a clean machine |
+| Registration and session | Register a synthetic user; reject duplicate email and wrong password; log in and log out. | NOT RUN as complete browser scenario |
+| Create and display | Authenticated user creates LOST/FOUND listing with valid fields; verify details and explicit contact consent. | NOT RUN |
+| Photo | Upload valid JPEG/PNG/WebP; verify invalid type and >5 MiB rejected, metadata stripped. | NOT RUN |
+| Search and filters | Search and filter by type/category/city; check empty results and pagination. | NOT RUN |
+| Access control | Unauthenticated and non-owner requests cannot create or change another user's listing. | NOT RUN |
+| Return | Owner marks listing returned; it disappears from active catalog; repeated action is safe. | NOT RUN |
+| SQLite persistence | After DB-04 API integration, create user and listing, restart backend and verify both persist using the same volume. | PR #27 integrated; persistence check pending |
+| Languages and mobile | Verify KK/RU switch, forms, navigation and readable layout on mobile and desktop. | NOT RUN |
+| Security scans | Run agreed free dependency scan for frontend and backend and review image findings. Record tool, time and findings. | PARTIAL: dependency audits passed; image scan found HIGH findings requiring review, see `docs/security-check.md` and PR #29. |
+| CI | Open PR; verify all required jobs finish successfully for its latest head. | Per-PR; see Actions |
+
+## Release checklist
+
+- [ ] Changes reviewed by another team member; required PRs merged by an authorized person.
+- [ ] CI green on the exact release commit and no unresolved critical findings.
+- [ ] SQLite/API integration and migration path confirmed with backend and database owners.
+- [ ] End-to-end scenario and restart persistence verified with synthetic data in a fresh test environment.
+- [ ] QA matrix updated with actual results, commit and evidence; failures and limitations documented.
+- [ ] README and demo commands reproduced; no secrets or personal data committed.
+- [ ] Team agrees to the demo and release; no public deployment without separate approval.
+
+Do not run docker compose down -v against data you want to keep: it deletes named volumes including the SQLite database and media.

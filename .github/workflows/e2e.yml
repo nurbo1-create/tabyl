@@ -36,7 +36,7 @@ jobs:
           exit 1
       - name: Run browser smoke test
         working-directory: e2e
-        run: npm test
+        run: TABYL_E2E_BACKEND="$(docker compose -f ../docker-compose.yml ps -q backend)" npm test
       - name: Show application logs on failure
         if: failure()
         run: docker compose logs

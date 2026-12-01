@@ -13,8 +13,9 @@ set `TABYL_DATABASE_URL` in the environment or in `backend/.env`, for example
 `sqlite:///./another-tabyl.sqlite3`. Keep database files out of Git.
 
 Open the file using a SQLite client such as DB Browser for SQLite. The initial
-migration creates `users`, `sessions`, and `listings`. The API uses its in-memory
-store until the SQLite repositories are wired into it.
+migration creates `users`, `sessions`, and `listings`. The API and Alembic use
+the same `TABYL_DATABASE_URL` setting. Inside Docker, the entrypoint runs the
+migration before the API starts.
 
 The SQLite revision initializes a new file. Existing PostgreSQL databases are
 separate, and moving their records requires a data migration. Run

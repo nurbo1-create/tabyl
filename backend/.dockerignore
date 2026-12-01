@@ -8,3 +8,5 @@ __pycache__/
 .env.*
 tests/
 /media/
+*.sqlite3*
+tabyl-sqlite.zip

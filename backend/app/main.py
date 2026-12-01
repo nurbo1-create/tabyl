@@ -1,6 +1,6 @@
 """FastAPI entrypoint.
 
-Run locally:  uvicorn app.main:app --reload --port 8000
+Run locally after `alembic upgrade head`: uvicorn app.main:app --reload --port 8000
 """
 
 from collections.abc import Callable
@@ -13,6 +13,7 @@ from app.core.config import Settings, get_settings
 from app.core.csrf import CSRFMiddleware
 from app.core.errors import register_error_handlers
 from app.core.rate_limit import LoginRateLimiter
+from app.db import SQLiteStore, create_sqlite_store
 from app.media.storage import MediaStorage
 from app.routers import health, media
 from app.routers.api import api_router
@@ -23,7 +24,7 @@ from app.services.storage import InMemoryStore
 
 def create_app(
     settings: Settings | None = None,
-    store: InMemoryStore | None = None,
+    store: InMemoryStore | SQLiteStore | None = None,
     clock: Callable[[], datetime] = utc_now,
 ) -> FastAPI:
     settings = settings or get_settings()
@@ -38,8 +39,12 @@ def create_app(
         openapi_url="/openapi.json" if docs else None,
     )
 
-    # TEST DOUBLE storage until Нурбек's PostgreSQL repositories land (DB-04).
-    store = store or InMemoryStore()
+    if store is None:
+        store = (
+            InMemoryStore()
+            if settings.env == "test"
+            else create_sqlite_store(settings.database_url)
+        )
     app.state.settings = settings
     app.state.auth_service = AuthService(
         users=store,
