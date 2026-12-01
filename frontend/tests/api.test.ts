@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, extractDetail } from '../src/api/errors'
-import { buildQuery, requestJson } from '../src/api/http'
+import { buildQuery, CSRF_HEADER, requestJson } from '../src/api/http'
 import { httpAuthApi } from '../src/api/auth'
 import { httpListingsApi } from '../src/api/listings'
 import { createMockBackend } from '../src/api/mockBackend'
@@ -8,6 +8,53 @@ import { DEMO_PASSWORD, DEMO_USER } from '../src/api/mockAuth'
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  document.cookie = 'tabyl_csrf=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+})
+
+describe('CSRF header (BE-03)', () => {
+  const headersOf = (init: RequestInit) => new Headers(init.headers)
+
+  it('echoes the tabyl_csrf cookie on POST and PATCH, not on GET', async () => {
+    document.cookie = 'tabyl_csrf=synthetic-token; path=/'
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response('{}', { status: 200 })))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await httpListingsApi.get('abc')
+    await httpAuthApi.login({ email: 'user@example.com', password: 'synthetic-pass' })
+    await httpListingsApi.markReturned('abc')
+    const [get, post, patch] = fetchMock.mock.calls as [string, RequestInit][]
+
+    expect(headersOf(get![1]).has(CSRF_HEADER)).toBe(false)
+    expect(headersOf(post![1]).get(CSRF_HEADER)).toBe('synthetic-token')
+    expect(headersOf(patch![1]).get(CSRF_HEADER)).toBe('synthetic-token')
+  })
+
+  it('fetches a token from /auth/csrf when there is no cookie yet', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ csrf_token: 'fresh-token' }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await httpAuthApi.register({ display_name: 'Test', email: 'user@example.com', password: 'synthetic-pass' })
+    const [first, second] = fetchMock.mock.calls as [string, RequestInit][]
+
+    expect(first![0]).toBe('/api/v1/auth/csrf')
+    expect(second![0]).toBe('/api/v1/auth/register')
+    expect(headersOf(second![1]).get(CSRF_HEADER)).toBe('fresh-token')
+  })
+
+  it('adds the header to photo uploads too', async () => {
+    document.cookie = 'tabyl_csrf=synthetic-token; path=/'
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await httpListingsApi.uploadPhoto('abc', new File(['x'], 'a.png', { type: 'image/png' }))
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+
+    expect(headersOf(init).get(CSRF_HEADER)).toBe('synthetic-token')
+    expect(init.body).toBeInstanceOf(FormData)
+  })
 })
 
 describe('http client', () => {
@@ -63,6 +110,7 @@ describe('http client', () => {
   })
 
   it('sends login, my listings and the status change to the contract paths', async () => {
+    document.cookie = 'tabyl_csrf=synthetic-token; path=/'
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response('{}', { status: 200 })))
     vi.stubGlobal('fetch', fetchMock)
 

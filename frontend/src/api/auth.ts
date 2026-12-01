@@ -20,7 +20,6 @@ const json = (body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 })
 
-// TODO(BE-03): add the CSRF header to POST requests once the mechanism is agreed.
 export const httpAuthApi: AuthApi = {
   async me(signal) {
     try {

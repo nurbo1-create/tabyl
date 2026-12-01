@@ -10,7 +10,9 @@ from fastapi import FastAPI
 
 from app import __version__
 from app.core.config import Settings, get_settings
+from app.core.csrf import CSRFMiddleware
 from app.core.errors import register_error_handlers
+from app.core.rate_limit import LoginRateLimiter
 from app.media.storage import MediaStorage
 from app.routers import health, media
 from app.routers.api import api_router
@@ -47,6 +49,14 @@ def create_app(
     )
     app.state.listings_service = ListingsService(listings=store, clock=clock)
     app.state.media_storage = MediaStorage(settings.media_dir)
+    app.state.login_limiter = LoginRateLimiter(
+        clock=clock,
+        max_per_email=settings.login_max_failures,
+        max_per_ip=settings.login_max_failures_per_ip,
+        window=timedelta(minutes=settings.login_window_minutes),
+    )
+
+    app.add_middleware(CSRFMiddleware, settings=settings)
 
     register_error_handlers(app)
     app.include_router(health.router)

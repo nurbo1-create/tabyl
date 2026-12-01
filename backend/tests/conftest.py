@@ -36,10 +36,16 @@ def app(settings: Settings, clock: FakeClock):
     return create_app(settings, clock=clock)
 
 
-def make_client(app) -> TestClient:
-    # https base URL: the session cookie is Secure outside development.
+def make_client(app, csrf: bool = True) -> TestClient:
+    """A browser-like client: https (cookies are Secure outside development) and,
+    by default, a CSRF token fetched once and echoed on every request, like the
+    frontend does. ``csrf=False`` gives a client that never sends the header."""
     # raise_server_exceptions=False: assert on the 500 response the browser would get.
-    return TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
+    client = TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
+    if csrf:
+        token = client.get("/api/v1/auth/csrf").json()["csrf_token"]
+        client.headers["X-CSRF-Token"] = token
+    return client
 
 
 @pytest.fixture
