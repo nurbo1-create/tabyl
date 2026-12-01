@@ -1,3 +1,6 @@
+// Каталог сүзгілері мен URL арасындағы түрлендіру. Сүзгілер мекенжайда сақталады,
+// сондықтан іздеу нәтижесімен сілтеме арқылы бөлісуге болады.
+
 import { CATEGORIES, LISTING_TYPES } from '../../api/types'
 import type { Category, ListingQuery, ListingType } from '../../api/types'
 
@@ -5,7 +8,7 @@ export type ListingFilters = Pick<ListingQuery, 'q' | 'type' | 'category' | 'cit
 
 export const FILTER_KEYS = ['q', 'type', 'category', 'city'] as const
 
-/** Reads filters from the URL, dropping values the API would reject. */
+/** Сүзгілерді URL-ден оқиды, API қабылдамайтын мәндерді тастайды. */
 export function readFilters(search: URLSearchParams): ListingFilters {
   const filters: ListingFilters = {}
   const q = search.get('q')?.trim()
@@ -21,7 +24,7 @@ export function readFilters(search: URLSearchParams): ListingFilters {
   return filters
 }
 
-/** New query string for the given filters; always back to page 1. */
+/** Берілген сүзгілер үшін жаңа query жолы; әрқашан 1-бетке оралады. */
 export function filtersToSearch(filters: ListingFilters): URLSearchParams {
   const search = new URLSearchParams()
   for (const key of FILTER_KEYS) {
@@ -31,11 +34,12 @@ export function filtersToSearch(filters: ListingFilters): URLSearchParams {
   return search
 }
 
+/** Кемінде бір сүзгі таңдалған ба? */
 export function hasFilters(filters: ListingFilters): boolean {
   return FILTER_KEYS.some((key) => Boolean(filters[key]))
 }
 
-/** Stable string for caching and effect keys. */
+/** Кэш және effect кілттері үшін тұрақты жол. */
 export function filtersKey(filters: ListingFilters): string {
   return filtersToSearch(filters).toString()
 }

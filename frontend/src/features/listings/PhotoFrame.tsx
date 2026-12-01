@@ -2,7 +2,7 @@ import type { Category } from '../../api/types'
 import { useI18n } from '../../i18n/useI18n'
 import styles from './PhotoFrame.module.css'
 
-/** The listing photo, or a calm placeholder with the category when there is none. */
+/** Хабарландыру фотосы, ал фото жоқ болса санаты жазылған жай орын толтырғыш. */
 export function PhotoFrame({
   src,
   alt,

@@ -1,3 +1,5 @@
+// Беттер маршруттары: қай мекенжай (URL) қай бетті ашады.
+
 import type { RouteObject } from 'react-router-dom'
 import { Layout } from '../components/Layout'
 import { RequireAuth } from '../features/auth/RequireAuth'
@@ -9,7 +11,8 @@ import { NewListingPage } from '../pages/NewListingPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { RegisterPage } from '../pages/RegisterPage'
 
-// Route table from the master plan, section 7.
+// Маршруттар кестесі мастер-жоспардың 7-бөлімінен алынған.
+// Layout барлық беттерге ортақ тақырыпты, мәзірді және төменгі бөлікті береді.
 export const routes: RouteObject[] = [
   {
     element: <Layout />,
@@ -19,13 +22,14 @@ export const routes: RouteObject[] = [
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
       {
-        // Creating a listing and managing your own need a session (US-03, US-10).
+        // Хабарландыру беру және өз хабарландыруларын басқару үшін кіру қажет (US-03, US-10).
         element: <RequireAuth />,
         children: [
           { path: 'listings/new', element: <NewListingPage /> },
           { path: 'my-listings', element: <MyListingsPage /> },
         ],
       },
+      // Басқа кез келген мекенжай: «Бет табылмады».
       { path: '*', element: <NotFoundPage /> },
     ],
   },

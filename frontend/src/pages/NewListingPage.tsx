@@ -1,3 +1,5 @@
+// Жаңа хабарландыру беру формасы. Алдымен хабарландыру жасалады, содан кейін фото бөлек жүктеледі.
+
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -19,11 +21,13 @@ import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/kk'
 import styles from './NewListingPage.module.css'
 
+/** Толық бетке берілетін күй: «жарияланды» хабарламасы және фото жүктелмей қалды ма. */
 export interface CreatedState {
   created: true
   photoFailed: boolean
 }
 
+// Әр өрістің HTML id-і: қателер тізіміндегі сілтемелер мен фокус үшін.
 const FIELD_IDS: Partial<Record<keyof ListingFormValues, string>> = {
   type: 'listing-type-LOST',
   title: 'listing-title',
@@ -50,6 +54,7 @@ export function NewListingPage() {
   const fileRef = useRef<HTMLInputElement>(null)
   const today = todayInKazakhstan()
 
+  // Таңдалған фотоның алдын ала көрінісі; жадты босату үшін ескі URL revoke етіледі.
   useEffect(() => {
     if (!values.photo) {
       setPreviewUrl(null)
@@ -62,7 +67,7 @@ export function NewListingPage() {
 
   const set = <K extends keyof ListingFormValues>(key: K, value: ListingFormValues[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }))
-    // Clear a field's error as soon as the user edits it.
+    // Пайдаланушы өрісті өзгерте бастаса, оның қатесін бірден алып тастаймыз.
     setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev))
   }
 
@@ -71,6 +76,7 @@ export function NewListingPage() {
     (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       set(key, event.target.value)
 
+  // Фото таңдалғанда түрі мен өлшемін бірден тексереміз.
   const onPhoto = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null
     set('photo', file)
@@ -96,12 +102,14 @@ export function NewListingPage() {
     )
   }
 
+  // Жіберу: тексеру → хабарландыру жасау → фото жүктеу → толық бетке өту.
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (submitting) return
     setSubmitError(null)
     setAttempted(true)
 
+    // Қате болса, форманың жоғарғы жағындағы қателер тізіміне фокус қоямыз.
     const found = validateListingForm(values, today)
     setErrors(found)
     if (Object.values(found).some(Boolean)) {
@@ -112,6 +120,7 @@ export function NewListingPage() {
     setSubmitting(true)
     try {
       const listing = await listings.create(toNewListingInput(values))
+      // Фото жүктелмесе де, хабарландыру сақталды: толық бетте ескерту көрсетіледі.
       let photoFailed = false
       if (values.photo) {
         try {
@@ -289,8 +298,8 @@ export function NewListingPage() {
                   <img className={styles.preview} src={previewUrl} alt="" />
                 ) : null}
                 <div className={styles.photoControls}>
-                  {/* The native button text follows the browser language ("Choose File"),
-                      so the input is hidden and a translated label acts as the button. */}
+                  {/* Браузердің өз батырмасының мәтіні браузер тіліне байланысты ("Choose File"),
+                      сондықтан input жасырылады да, аударылған label батырма ретінде жұмыс істейді. */}
                   <div className={styles.fileRow}>
                     <input
                       ref={fileRef}
@@ -319,6 +328,7 @@ export function NewListingPage() {
           </div>
         </div>
 
+        {/* Байланыс тек анық келісіммен жарияланады (дербес деректерді қорғау). */}
         <fieldset className={styles.contact}>
           <legend className={styles.legend}>{t('form.contactSection')}</legend>
           <label className={styles.consent}>

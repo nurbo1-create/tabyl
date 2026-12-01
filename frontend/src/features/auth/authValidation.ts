@@ -1,3 +1,5 @@
+// Кіру және тіркелу формасының браузердегі тексерулері мен қате хабарламалары.
+
 import { ApiError } from '../../api/errors'
 import type { MessageKey } from '../../i18n/kk'
 
@@ -10,14 +12,16 @@ export interface AuthFormValues {
 export type AuthField = keyof AuthFormValues
 export type AuthFormErrors = Partial<Record<AuthField, MessageKey>>
 
+// Шектеулер backend келісімшартымен бірдей.
 export const PASSWORD_MIN = 8
 export const PASSWORD_MAX = 128
 export const NAME_MIN = 2
 export const NAME_MAX = 50
 
-// Deliberately loose: the backend is the authority on email validity.
+// Әдейі жеңіл тексеру: email дұрыстығын түпкілікті backend шешеді.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+/** Өрістерді тексеріп, әр қате өріске хабарлама кілтін қайтарады. Бос объект: қате жоқ. */
 export function validateAuthForm(values: AuthFormValues, mode: 'login' | 'register'): AuthFormErrors {
   const errors: AuthFormErrors = {}
   const email = values.email.trim()
@@ -39,10 +43,11 @@ export function validateAuthForm(values: AuthFormValues, mode: 'login' | 'regist
   return errors
 }
 
-/** Maps an auth API failure to a message. Never shows the raw server text. */
+/** Auth API қатесін хабарламаға айналдырады. Сервердің шикі мәтіні ешқашан көрсетілмейді. */
 export function authErrorMessage(error: unknown, mode: 'login' | 'register'): MessageKey {
   if (!(error instanceof ApiError)) return 'auth.error.server'
   if (error.isNetwork) return 'auth.error.network'
+  // 429: кіру әрекеттері тым көп (сервердегі лимит).
   if (error.status === 429) return 'auth.error.tooMany'
   if (mode === 'login' && (error.status === 401 || error.status === 400)) return 'auth.error.invalidCredentials'
   if (mode === 'register' && error.status === 409) return 'auth.error.emailTaken'

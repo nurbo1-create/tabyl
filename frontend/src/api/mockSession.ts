@@ -1,4 +1,4 @@
-/** MOCK ONLY — who is "signed in" to the in-memory backend. Lives in memory, never in storage. */
+/** ТЕК MOCK: жадтағы backend-ке кім «кірген». Тек жадта тұрады, storage-қа жазылмайды. */
 export interface MockSession {
   userId: string | null
 }

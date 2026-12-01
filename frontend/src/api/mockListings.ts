@@ -1,8 +1,8 @@
 /*
- * MOCK ONLY — synthetic data for building the UI before the backend exists
- * (master plan 3.4 / 9.1 stage 3). It must never be presented as a working
- * backend and must be switched off in main builds and the final demo.
- * All names, places and contacts are invented; contacts use example values.
+ * ТЕК MOCK: backend дайын болғанға дейін интерфейсті жасауға арналған синтетикалық деректер
+ * (мастер-жоспар 3.4 / 9.1, 3-кезең). Оны жұмыс істейтін backend ретінде көрсетуге болмайды;
+ * негізгі жинақта және түпкілікті демода ол өшірулі.
+ * Барлық атаулар, орындар және байланыстар ойдан шығарылған (example мәндері).
  */
 import { ApiError } from './errors'
 import type { ListingsApi } from './listings'
@@ -56,10 +56,10 @@ function makeId(index: number) {
   return `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`
 }
 
-/** Seed listings that belong to the demo user, so "My listings" is not empty. */
+/** Демо пайдаланушыға тиесілі бастапқы хабарландырулар: «Менің хабарландыруларым» бос болмауы үшін. */
 const DEMO_OWNED = new Set([0, 4, 8, 13])
 
-/** A stored listing plus its author. `owner_id` never leaves the mock. */
+/** Сақталған хабарландыру және оның авторы. `owner_id` mock-тан сыртқа шықпайды. */
 export interface MockRecord extends ListingDetails {
   owner_id: string
 }
@@ -127,12 +127,12 @@ function paginate(items: MockRecord[], page?: number, pageSize?: number) {
 }
 
 /**
- * In-memory listings backend. It follows the access rules of the contract:
- * create/mine/status need a session, only the author may change a listing,
- * and RETURNED listings are visible only to their author.
+ * Жадтағы хабарландырулар backend-і. Келісімшарттың рұқсат ережелерін сақтайды:
+ * create/mine/status үшін сессия керек, хабарландыруды тек автор өзгерте алады,
+ * ал RETURNED хабарландыруларды тек авторы көреді.
  */
 export function createMockListingsApi(records: MockRecord[], session: MockSession, latencyMs = 250): ListingsApi {
-  // Each api instance keeps its own copy, so created listings live only in this tab.
+  // Әр API данасының өз көшірмесі бар, сондықтан жасалған хабарландырулар тек осы қойындыда тұрады.
   const data = records.map((item) => ({ ...item }))
 
   const requireUser = () => {
@@ -227,7 +227,7 @@ export function createMockListingsApi(records: MockRecord[], session: MockSessio
     async markReturned(id) {
       await wait(latencyMs)
       const item = findOwned(id)
-      // Idempotent: marking an already returned listing changes nothing.
+      // Идемпотентті: қайтарылған хабарландыруды қайта белгілеу ештеңе өзгертпейді.
       if (item.status !== 'RETURNED') {
         item.status = 'RETURNED'
         item.updated_at = new Date().toISOString()
@@ -237,5 +237,5 @@ export function createMockListingsApi(records: MockRecord[], session: MockSessio
   }
 }
 
-/** Public view of the seed data, for tests and fixtures. */
+/** Бастапқы деректердің жария көрінісі, тесттер үшін. */
 export const MOCK_LISTINGS: ListingDetails[] = createMockRecords('mock-owner').map(details)

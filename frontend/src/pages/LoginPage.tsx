@@ -1,3 +1,5 @@
+// Кіру беті. Кіргеннен кейін пайдаланушы бұрын ашқысы келген бетке оралады.
+
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useApi } from '../api/ApiProvider'
 import { PageHeader } from '../components/PageHeader'
@@ -16,6 +18,7 @@ export function LoginPage() {
   const returnTo = safeReturnPath(location.state)
   const redirected = Boolean((location.state as FromState | null)?.from)
 
+  // Кіріп қойған пайдаланушыны бірден қайту мекенжайына жібереміз.
   if (status === 'authenticated') return <Navigate to={returnTo} replace />
 
   return (
@@ -26,6 +29,7 @@ export function LoginPage() {
           {t('login.required')}
         </p>
       ) : null}
+      {/* Тек mock режимінде синтетикалық демо аккаунт көрсетіледі. */}
       {isMock && demoAccount ? (
         <p className={styles.demo}>{t('login.demoHint', demoAccount)}</p>
       ) : null}

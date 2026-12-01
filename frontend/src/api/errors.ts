@@ -1,4 +1,6 @@
-/** Error raised for any non-2xx answer or network failure. Never carries a stack trace to the UI. */
+// API қателерінің бір түрі және FastAPI қате мәтінін оқу.
+
+/** Кез келген 2xx емес жауап немесе желі қатесі. Интерфейске stack trace ешқашан шықпайды. */
 export class ApiError extends Error {
   readonly status: number
   readonly detail: string | null
@@ -10,18 +12,20 @@ export class ApiError extends Error {
     this.detail = detail
   }
 
+  /** 404: жазба табылмады. */
   get isNotFound() {
     return this.status === 404
   }
 
+  /** 0: серверге жету мүмкін болмады (желі жоқ немесе сервер өшірулі). */
   get isNetwork() {
     return this.status === 0
   }
 }
 
 /**
- * FastAPI returns `detail` either as a string or as a list of validation
- * errors ({ loc, msg, type }). Turn both into one readable string.
+ * FastAPI `detail` өрісін не жол ретінде, не валидация қателерінің тізімі ретінде
+ * ({ loc, msg, type }) қайтарады. Екеуін де бір оқылатын жолға айналдырамыз.
  */
 export function extractDetail(body: unknown): string | null {
   if (!body || typeof body !== 'object' || !('detail' in body)) return null

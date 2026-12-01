@@ -6,6 +6,7 @@ import styles from './ListingCard.module.css'
 import { PhotoFrame } from './PhotoFrame'
 import { TypeBadge } from './TypeBadge'
 
+/** Каталогтағы хабарландыру карточкасы: фото, түр, санат, атау (толық бетке сілтеме), қала және күн. */
 export function ListingCard({ listing }: { listing: ListingSummary }) {
   const { t, locale } = useI18n()
   return (

@@ -3,18 +3,19 @@ import type { ReactNode } from 'react'
 import { useApi } from '../../api/ApiProvider'
 import type { LoginInput, RegisterInput, User } from '../../api/types'
 
+// Кіру күйі: тексерілуде (loading), қонақ (anonymous) немесе кірген (authenticated).
 export type AuthState =
   | { status: 'loading'; user: null }
-  /** `signedOut` is true right after the person pressed "log out". */
+  /** `signedOut` адам «Шығу» батырмасын басқаннан кейін true болады. */
   | { status: 'anonymous'; user: null; signedOut?: boolean }
   | { status: 'authenticated'; user: User }
 
 export type AuthContextValue = AuthState & {
   login: (input: LoginInput) => Promise<User>
-  /** Creates the account only; sign in afterwards with `login`. */
+  /** Тек аккаунт жасайды; кейін `login` арқылы кіру керек. */
   register: (input: RegisterInput) => Promise<User>
   logout: () => Promise<void>
-  /** Call when the API answers 401: the server session is gone. */
+  /** API 401 қайтарғанда шақырылады: сервердегі сессия аяқталған. */
   sessionExpired: () => void
 }
 
@@ -24,15 +25,15 @@ const anonymous: AuthState = { status: 'anonymous', user: null }
 const signedIn = (user: User): AuthState => ({ status: 'authenticated', user })
 
 /**
- * Session state for the UI. The session itself is an HttpOnly cookie owned by
- * the backend; here we only remember who /auth/me says is signed in.
+ * Интерфейске арналған сессия күйі. Сессияның өзі backend-тегі HttpOnly cookie;
+ * мұнда тек /auth/me кімді кірген деп айтқаны сақталады.
  */
 export function AuthProvider({
   children,
   initialUser,
 }: {
   children: ReactNode
-  /** Skips the initial /auth/me call (tests and previews). */
+  /** Бастапқы /auth/me сұранысын өткізіп жібереді (тесттер мен алдын ала қарау үшін). */
   initialUser?: User | null
 }) {
   const { auth } = useApi()
@@ -40,6 +41,7 @@ export function AuthProvider({
     initialUser === undefined ? { status: 'loading', user: null } : initialUser ? signedIn(initialUser) : anonymous,
   )
 
+  // Бет ашылғанда серверден сұраймыз: бұл браузерде кім кірген?
   useEffect(() => {
     if (initialUser !== undefined) return
     const controller = new AbortController()
@@ -48,7 +50,7 @@ export function AuthProvider({
         if (!controller.signal.aborted) setState(user ? signedIn(user) : anonymous)
       },
       () => {
-        // Network or server failure: treat as signed out; protected pages ask to sign in again.
+        // Желі немесе сервер қатесі: қонақ деп санаймыз; қорғалған беттер қайта кіруді сұрайды.
         if (!controller.signal.aborted) setState(anonymous)
       },
     )
@@ -64,8 +66,8 @@ export function AuthProvider({
     [auth],
   )
 
-  // The contract does not promise that registration opens a session, so the
-  // page signs in explicitly afterwards.
+  // Келісімшарт тіркелу сессия ашады деп уәде етпейді, сондықтан бет кейін
+  // бөлек кіреді.
   const register = useCallback((input: RegisterInput) => auth.register(input), [auth])
 
   const logout = useCallback(async () => {

@@ -1,3 +1,5 @@
+// Интерфейстің орысша мәтіндері. Кілттер kk.ts-пен бірдей (Messages түрі).
+
 import type { Messages } from './kk'
 
 export const ru: Messages = {

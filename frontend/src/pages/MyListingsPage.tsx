@@ -1,3 +1,5 @@
+// «Менің хабарландыруларым»: автордың барлық хабарландырулары және «Қайтарылды деп белгілеу».
+
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useApi } from '../api/ApiProvider'
@@ -15,8 +17,10 @@ import { useAsync } from '../lib/useAsync'
 import emptyStyles from './CatalogPage.module.css'
 import styles from './MyListingsPage.module.css'
 
+// Бір беттегі хабарландырулар саны.
 export const MY_LISTINGS_PAGE_SIZE = 20
 
+/** URL-ден бет нөмірін оқиды; қате немесе жоқ болса, 1. */
 function readPage(search: URLSearchParams) {
   const value = Number(search.get('page'))
   return Number.isInteger(value) && value > 0 ? value : 1
@@ -28,7 +32,7 @@ export function MyListingsPage() {
   const { user, sessionExpired } = useAuth()
   const [search] = useSearchParams()
   const page = readPage(search)
-  // Listings changed on this page after loading (status PATCH answers).
+  // Жүктелгеннен кейін осы бетте өзгерген хабарландырулар (мәртебе PATCH жауаптары).
   const [updated, setUpdated] = useState<Record<string, ListingSummary>>({})
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -38,10 +42,11 @@ export function MyListingsPage() {
 
   const unauthorized = state.status === 'error' && state.error instanceof ApiError && state.error.status === 401
   useEffect(() => {
-    // The server session ended: RequireAuth sends the person to /login.
+    // Сервердегі сессия аяқталды: RequireAuth адамды /login бетіне жібереді.
     if (unauthorized) sessionExpired()
   }, [unauthorized, sessionExpired])
 
+  // Мәртебе өзгергенде тізімді қайта жүктемей, бір жолды жаңартамыз және хабарлама көрсетеміз.
   const onReturned = (listing: ListingSummary) => {
     setUpdated((prev) => ({ ...prev, [listing.id]: listing }))
     setNotice(t('myListings.returnedNotice', { title: listing.title }))
@@ -95,6 +100,7 @@ export function MyListingsPage() {
   )
 }
 
+/** Бір хабарландыру жолы. «Қайтарылды» алдымен растауды сұрайды, кездейсоқ басудан сақтау үшін. */
 function MyListingRow({
   listing,
   onReturned,
@@ -114,6 +120,7 @@ function MyListingRow({
   const returned = listing.status === 'RETURNED'
   const questionId = `return-question-${listing.id}`
 
+  // Растау ашылғанда фокус «Иә» батырмасына көшеді (пернетақтамен ыңғайлы).
   useEffect(() => {
     if (confirming) confirmRef.current?.focus()
   }, [confirming])
@@ -123,6 +130,7 @@ function MyListingRow({
     requestAnimationFrame(() => startRef.current?.focus())
   }
 
+  // Растау: серверге PATCH /status жібереміз. Тек автор өзгерте алады, басқаға сервер 403 қайтарады.
   const confirm = async () => {
     setSaving(true)
     setFailed(false)

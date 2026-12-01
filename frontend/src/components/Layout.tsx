@@ -9,6 +9,7 @@ import styles from './Layout.module.css'
 const navClass = ({ isActive }: { isActive: boolean }) =>
   isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
 
+/** Барлық беттерге ортақ қаңқа: тақырып, мәзір, тіл ауыстырғыш, кіру/шығу, негізгі бөлік және төменгі бөлік. */
 export function Layout() {
   const { t } = useI18n()
   const { isMock } = useApi()
@@ -19,6 +20,7 @@ export function Layout() {
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutFailed, setLogoutFailed] = useState(false)
 
+  // Шығу: сервердегі сессияны жабамыз да, каталогқа ораламыз.
   const logout = async () => {
     setLoggingOut(true)
     setLogoutFailed(false)
@@ -36,8 +38,8 @@ export function Layout() {
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const firstRender = useRef(true)
 
-  // After every navigation: close the mobile menu and move keyboard and
-  // screen reader focus to the new page, like a full page load would.
+  // Әр навигациядан кейін мобильді мәзірді жабамыз, ал пернетақта мен экран оқу құралдарының
+  // фокусын жаңа бетке көшіреміз (толық бет жүктелгендегідей).
   useEffect(() => {
     setMenuOpen(false)
     if (firstRender.current) {
@@ -48,7 +50,7 @@ export function Layout() {
     window.scrollTo?.(0, 0)
   }, [pathname])
 
-  // Escape closes the open mobile menu and returns focus to its button.
+  // Escape ашық мобильді мәзірді жабады және фокусты мәзір батырмасына қайтарады.
   useEffect(() => {
     if (!menuOpen) return
     const onKey = (event: KeyboardEvent) => {
@@ -62,10 +64,12 @@ export function Layout() {
 
   return (
     <div className={styles.shell}>
+      {/* «Мазмұнға өту» сілтемесі: пернетақтамен мәзірді өткізіп жіберуге болады. */}
       <a className={styles.skipLink} href="#main">
         {t('a11y.skipToContent')}
       </a>
 
+      {/* Синтетикалық деректер режимінде ескерту жолағы. */}
       {isMock ? (
         <p className={styles.mockBanner} role="note">
           {t('mock.banner')}
@@ -75,7 +79,7 @@ export function Layout() {
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <Link to="/" className={styles.brand}>
-            {/* Same loupe as public/favicon.svg, so the header and the tab icon match. */}
+            {/* public/favicon.svg-дегі лупа: тақырып пен қойынды белгісі бірдей болсын. */}
             <svg className={styles.brandMark} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
               <rect width="32" height="32" rx="7" className={styles.brandMarkBg} />
               <g className={styles.brandMarkFg} fill="none" strokeWidth="2.6" strokeLinecap="round">
