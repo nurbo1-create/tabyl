@@ -1,3 +1,5 @@
+// Жаңа хабарландыру формасы: мәндер, браузердегі тексерулер және API денесіне түрлендіру.
+
 import { PHOTO_MAX_BYTES, PHOTO_TYPES } from '../../api/types'
 import type { Category, ContactMethod, ListingType, NewListingInput } from '../../api/types'
 import type { MessageKey } from '../../i18n/kk'
@@ -20,6 +22,7 @@ export interface ListingFormValues {
 export type ListingFormField = keyof ListingFormValues
 export type ListingFormErrors = Partial<Record<ListingFormField, MessageKey>>
 
+/** Форманың бастапқы мәндері: әдепкі түр «Жоғалды», байланыс тәсілі Telegram. */
 export const EMPTY_LISTING_FORM: ListingFormValues = {
   type: 'LOST',
   title: '',
@@ -34,7 +37,7 @@ export const EMPTY_LISTING_FORM: ListingFormValues = {
   photo: null,
 }
 
-/** Order in which errors are listed and focused. */
+/** Қателер тізімде көрсетілетін және фокус қойылатын рет. */
 export const FIELD_ORDER: ListingFormField[] = [
   'type',
   'title',
@@ -47,6 +50,7 @@ export const FIELD_ORDER: ListingFormField[] = [
   'contact_value',
 ]
 
+/** Фотоның түрі мен өлшемін тексереді (JPEG/PNG/WebP, 5 МБ дейін). */
 export function validatePhoto(file: File | null): MessageKey | undefined {
   if (!file) return undefined
   if (!(PHOTO_TYPES as readonly string[]).includes(file.type)) return 'form.error.photoType'
@@ -54,7 +58,7 @@ export function validatePhoto(file: File | null): MessageKey | undefined {
   return undefined
 }
 
-/** Client-side checks mirroring the contract (5.3). The server stays the authority. */
+/** Келісімшартты (5.3) қайталайтын браузердегі тексерулер. Түпкілікті шешімді сервер қабылдайды. */
 export function validateListingForm(values: ListingFormValues, today: string): ListingFormErrors {
   const errors: ListingFormErrors = {}
   const title = values.title.trim()
@@ -83,6 +87,7 @@ export function validateListingForm(values: ListingFormValues, today: string): L
   const photoError = validatePhoto(values.photo)
   if (photoError) errors.photo = photoError
 
+  // Байланыс тек келісім белгіленгенде тексеріледі.
   if (values.contact_consent) {
     if (!contact) errors.contact_value = 'form.error.required'
     else if (contact.length < 3 || contact.length > 100) errors.contact_value = 'form.error.contactLength'
@@ -92,7 +97,7 @@ export function validateListingForm(values: ListingFormValues, today: string): L
   return errors
 }
 
-/** Builds the API body. Contact fields are left out entirely without consent. */
+/** API денесін құрады. Келісім болмаса, байланыс өрістері мүлде жіберілмейді. */
 export function toNewListingInput(values: ListingFormValues): NewListingInput {
   const input: NewListingInput = {
     type: values.type,
@@ -112,7 +117,7 @@ export function toNewListingInput(values: ListingFormValues): NewListingInput {
   return input
 }
 
-/** Today's date in Kazakhstan (UTC+5) as YYYY-MM-DD. */
+/** Қазақстандағы (UTC+5) бүгінгі күн, YYYY-MM-DD түрінде. */
 export function todayInKazakhstan(now = Date.now()): string {
   return new Date(now + 5 * 3_600_000).toISOString().slice(0, 10)
 }

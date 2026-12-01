@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 
+// Жүктеу күйі: жүктелуде, сәтті (деректермен) немесе қате.
 export type AsyncState<T> =
   | { status: 'loading' }
   | { status: 'success'; data: T }
   | { status: 'error'; error: unknown }
 
 /**
- * Runs `load` whenever `key` changes, aborting the previous request, and
- * exposes a `retry` that runs it again. `load` must only depend on `key`.
+ * `key` өзгерген сайын `load` функциясын іске қосады, алдыңғы сұранысты тоқтатады
+ * және қайта жүктеуге арналған `retry` береді. `load` тек `key`-ге тәуелді болуы керек.
  */
 export function useAsync<T>(key: string, load: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<AsyncState<T>>({ status: 'loading' })
@@ -16,6 +17,7 @@ export function useAsync<T>(key: string, load: (signal: AbortSignal) => Promise<
   useEffect(() => {
     const controller = new AbortController()
     setState({ status: 'loading' })
+    // Жауап келгенде сұраныс әлі тоқтатылмаған болса ғана күйді жаңартамыз.
     load(controller.signal).then(
       (data) => {
         if (!controller.signal.aborted) setState({ status: 'success', data })
@@ -25,7 +27,7 @@ export function useAsync<T>(key: string, load: (signal: AbortSignal) => Promise<
       },
     )
     return () => controller.abort()
-    // `load` is keyed by `key`; re-running on its identity would refetch every render.
+    // `load` `key` арқылы анықталады; оның сілтемесіне тәуелді болсақ, әр рендерде қайта жүктелер еді.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, attempt])
 

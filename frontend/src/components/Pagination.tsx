@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useI18n } from '../i18n/useI18n'
 import styles from './Pagination.module.css'
 
-/** Prev/next pagination that keeps the rest of the query string (filters, FE-04). */
+/** «Алдыңғы / келесі» беттеу; query жолындағы сүзгілер сақталады (FE-04). */
 export function Pagination({
   page,
   pages,

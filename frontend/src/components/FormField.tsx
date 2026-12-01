@@ -7,12 +7,13 @@ export interface FieldIds {
   errorId?: string
 }
 
-/** Ids to wire a control to its hint and error, for aria-describedby. */
+/** aria-describedby үшін өрісті оның кеңесі мен қатесіне байланыстыратын id-лер. */
 export function describedBy(ids: FieldIds, hasError: boolean): string | undefined {
   const parts = [ids.hintId, hasError ? ids.errorId : undefined].filter(Boolean)
   return parts.length ? parts.join(' ') : undefined
 }
 
+/** Форманың бір өрісі: белгі (label), өрістің өзі, кеңес және қате мәтіні. */
 export function FormField({
   id,
   label,

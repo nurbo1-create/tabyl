@@ -1,8 +1,11 @@
+// Жүктеу, қате және бос тізім күйлеріне арналған ортақ компоненттер.
+
 import type { ReactNode } from 'react'
 import { ApiError } from '../api/errors'
 import { useI18n } from '../i18n/useI18n'
 import styles from './States.module.css'
 
+/** Қате хабарламасы және «Қайталау» батырмасы; желі қатесі бөлек мәтінмен көрсетіледі. */
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { t } = useI18n()
   const isNetwork = error instanceof ApiError && error.isNetwork
@@ -16,6 +19,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => 
   )
 }
 
+/** Бос тізім: мәтін және қалауынша әрекет батырмасы. */
 export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className={styles.box}>
@@ -25,6 +29,7 @@ export function EmptyState({ children, action }: { children: ReactNode; action?:
   )
 }
 
+/** Жүктелу кезіндегі сұр карточкалар (skeleton). */
 export function LoadingGrid({ count = 6 }: { count?: number }) {
   const { t } = useI18n()
   return (

@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  /** "mock" switches the UI to synthetic data (MOCK ONLY). Anything else uses the real API. */
+  /** "mock" интерфейсті синтетикалық деректерге ауыстырады (тек MOCK). Басқа мәнде нақты API қолданылады. */
   readonly VITE_API_MODE?: string
 }
 

@@ -5,8 +5,8 @@ import { createMockListingsApi, createMockRecords } from './mockListings'
 import type { MockSession } from './mockSession'
 
 /**
- * MOCK ONLY — auth and listings sharing one in-memory session, so signing in
- * on the mock changes what the listings mock allows.
+ * ТЕК MOCK: auth пен listings жадтағы бір сессияны бөліседі, сондықтан mock-та кіру
+ * хабарландыруларға не рұқсат етілетінін өзгертеді.
  */
 export function createMockBackend({
   latencyMs = 250,

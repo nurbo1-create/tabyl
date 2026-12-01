@@ -1,3 +1,5 @@
+// Басты бет: хабарландырулар каталогы, сүзгілер және беттеу. Кіру қажет емес.
+
 import type { CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useApi } from '../api/ApiProvider'
@@ -13,8 +15,10 @@ import { useI18n } from '../i18n/useI18n'
 import { useAsync } from '../lib/useAsync'
 import emptyStyles from './CatalogPage.module.css'
 
+// Бір беттегі хабарландырулар саны.
 export const CATALOG_PAGE_SIZE = 12
 
+/** URL-ден бет нөмірін оқиды; қате немесе жоқ болса, 1. */
 function readPage(search: URLSearchParams) {
   const value = Number(search.get('page'))
   return Number.isInteger(value) && value > 0 ? value : 1
@@ -28,10 +32,12 @@ export function CatalogPage() {
   const filters = readFilters(search)
   const filtered = hasFilters(filters)
 
+  // Сүзгілер немесе бет өзгерген сайын каталог қайта жүктеледі.
   const { state, retry } = useAsync(`catalog:${filtersKey(filters)}:${page}`, (signal) =>
     listings.list({ ...filters, page, page_size: CATALOG_PAGE_SIZE }, signal),
   )
 
+  // Сүзгілерді URL-ге жазамыз: бетті жаңартқанда немесе сілтемемен бөліскенде сақталады.
   const applyFilters = (next: ListingFilters) => setSearch(filtersToSearch(next))
 
   return (
@@ -43,6 +49,7 @@ export function CatalogPage() {
 
       {state.status === 'error' ? <ErrorState error={state.error} onRetry={retry} /> : null}
 
+      {/* Сүзгі бойынша ештеңе табылмады: сүзгілерді тазалауды ұсынамыз. */}
       {state.status === 'success' && state.data.items.length === 0 && filtered ? (
         <EmptyState
           action={
@@ -55,6 +62,7 @@ export function CatalogPage() {
         </EmptyState>
       ) : null}
 
+      {/* Каталог мүлде бос: бірінші хабарландыруды беруді ұсынамыз. */}
       {state.status === 'success' && state.data.items.length === 0 && !filtered ? (
         <EmptyState
           action={
