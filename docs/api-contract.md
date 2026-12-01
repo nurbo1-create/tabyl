@@ -1,6 +1,6 @@
 # Tabyl — API-контракт v0.1
 
-**Статус:** реализовано в `backend/` (BE-01…BE-07, BE-03 — PR #18). Источник правды — этот файл и живой OpenAPI (`/docs`, `/openapi.json`). Тест `backend/tests/test_api_contract_doc.py` падает, если в OpenAPI появился эндпоинт, которого здесь нет.
+**Статус:** реализовано в `backend/` (BE-01…BE-08), данные в SQLite (DB-04). Источник правды — этот файл и живой OpenAPI (`/docs`, `/openapi.json`). Тест `backend/tests/test_api_contract_doc.py` падает, если в OpenAPI появился эндпоинт, которого здесь нет.
 **Редактор:** Абыл (master plan 9.3). Любое изменение пути, поля, типа или auth-механизма — отдельный PR и уведомление всей команды (5.4); breaking changes подтверждают все четверо.
 **Основа:** master plan, разделы 2.3, 5, 6.3, 11.2.
 
@@ -335,7 +335,7 @@ curl -b cookies.txt -H "X-CSRF-Token: <tabyl_csrf>" \
 
 ## 4. Хранение данных — что видит API
 
-API не зависит от СУБД: сервисы работают через протоколы `UserRepository`, `SessionRepository`, `ListingRepository` (`backend/app/services/storage.py`). Сейчас подключена временная реализация **в памяти** (TEST DOUBLE — данные теряются при перезапуске). Схема БД (Нурбек, `backend/app/models`, Alembic) — SQLite по решению команды; подключение репозиториев DB-04 к API контракт **не меняет**. Требование к DB-04: поиск `q` и фильтр `city` должны оставаться без учёта регистра для кириллицы.
+API не зависит от СУБД: сервисы работают через протоколы `UserRepository`, `SessionRepository`, `ListingRepository` (`backend/app/services/storage.py`). По умолчанию подключена **SQLite** — репозитории Нурбека (`backend/app/db`, DB-04), схема через Alembic; данные сохраняются между перезапусками. Решение команды о SQLite вместо PostgreSQL — по согласованию с Нурболом. Для тестов и экспериментов есть `TABYL_STORAGE=memory` (данные в памяти процесса). Поиск `q` и фильтр `city` без учёта регистра работают и для кириллицы (`casefold` в SQLite); все API-тесты гоняются на обоих хранилищах.
 
 Фото хранятся в `TABYL_MEDIA_DIR` (Docker volume `/app/media`) — **только для учебного демо** (6.3).
 
@@ -345,6 +345,7 @@ API не зависит от СУБД: сервисы работают чере�
 |---|---|---|
 | `TABYL_ENV` | `development` | `production` скрывает `/docs` и `/openapi.json`; вне `development` cookie `Secure`; в `development` разрешён Origin Vite |
 | `TABYL_ALLOWED_ORIGINS` | `[]` | дополнительные Origin для изменяющих запросов (JSON-список), никогда `*` |
+| `TABYL_STORAGE` / `TABYL_DATABASE_URL` | `sqlite` / `sqlite:///./tabyl.sqlite3` | хранилище; контракт от него не зависит |
 | `TABYL_SESSION_TTL_DAYS` | `7` | срок сессии |
 | `TABYL_LOGIN_MAX_FAILURES` / `TABYL_LOGIN_MAX_FAILURES_PER_IP` / `TABYL_LOGIN_WINDOW_MINUTES` | `5` / `20` / `15` | rate limit входа |
 | `TABYL_MAX_PHOTO_BYTES` | `5242880` | лимит фото |
@@ -360,5 +361,6 @@ API не зависит от СУБД: сервисы работают чере�
 | 0.1 | 01.12.2026 | мои объявления, статус `RETURNED` | #10 |
 | 0.1 | 01.12.2026 | фото и `/media` | #11 |
 | 0.1 | 01.12.2026 | CSRF + Origin, `GET /auth/csrf`, rate limit входа, ротация CSRF после login/logout | #18 |
+| 0.1 | 01.12.2026 | хранение в SQLite (DB-04 Нурбека), контракт не изменился | #22 + интеграция |
 
 Отличия от предложения в master plan 5: добавлен `GET /auth/csrf` и код `429` у `login`; описаны тексты ошибок, форматы контактов и запрет даты в будущем — всё по договорённости с Нурболом, форма фронта проверяет то же самое.

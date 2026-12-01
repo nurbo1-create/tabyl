@@ -3,8 +3,10 @@
 Run locally:  uvicorn app.main:app --reload --port 8000
 """
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
+from typing import Protocol
 
 from fastapi import FastAPI
 
@@ -18,16 +20,62 @@ from app.routers import health, media
 from app.routers.api import api_router
 from app.services.auth_service import AuthService, utc_now
 from app.services.listings_service import ListingsService
-from app.services.storage import InMemoryStore
+from app.services.storage import (
+    InMemoryStore,
+    ListingRepository,
+    SessionRepository,
+    UserRepository,
+)
+
+
+class Store(UserRepository, SessionRepository, ListingRepository, Protocol):
+    """Anything that implements all three storage protocols."""
+
+
+REQUIRED_TABLES = ("users", "sessions", "listings")
+
+
+def build_store(settings: Settings) -> Store:
+    if settings.storage == "memory":
+        # TEST DOUBLE: data is lost on restart (tests, quick experiments).
+        return InMemoryStore()
+    from app.db import create_sqlite_store  # Нурбек, DB-04
+
+    return create_sqlite_store(settings.database_url)
+
+
+def check_schema(settings: Settings) -> None:
+    """Fail fast with a clear message instead of 500s if migrations were not applied."""
+    if settings.storage != "sqlite":
+        return
+    from sqlalchemy import create_engine, inspect
+
+    engine = create_engine(settings.database_url)
+    try:
+        missing = [t for t in REQUIRED_TABLES if not inspect(engine).has_table(t)]
+    finally:
+        engine.dispose()
+    if missing:
+        raise RuntimeError(
+            f"Database {settings.database_url} has no tables {missing}. "
+            "Run `alembic upgrade head` in backend/ first."
+        )
 
 
 def create_app(
     settings: Settings | None = None,
-    store: InMemoryStore | None = None,
+    store: Store | None = None,
     clock: Callable[[], datetime] = utc_now,
 ) -> FastAPI:
     settings = settings or get_settings()
     docs = settings.docs_enabled
+    own_store = store is None
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        if own_store:
+            check_schema(settings)
+        yield
 
     app = FastAPI(
         title=settings.app_name,
@@ -36,10 +84,10 @@ def create_app(
         docs_url="/docs" if docs else None,
         redoc_url=None,
         openapi_url="/openapi.json" if docs else None,
+        lifespan=lifespan,
     )
 
-    # TEST DOUBLE storage until Нурбек's PostgreSQL repositories land (DB-04).
-    store = store or InMemoryStore()
+    store = store or build_store(settings)
     app.state.settings = settings
     app.state.auth_service = AuthService(
         users=store,

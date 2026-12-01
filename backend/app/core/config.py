@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     app_name: str = "Tabyl API"
     api_prefix: str = "/api/v1"
 
+    # Storage (DB-04 + integration): "sqlite" uses Нурбек's repositories in app/db on a
+    # file created by `alembic upgrade head`; "memory" is the in-process test double.
+    storage: Literal["sqlite", "memory"] = "sqlite"
+    # Same default as alembic/env.py, so the API and migrations use one file.
+    database_url: str = "sqlite:///./tabyl.sqlite3"
+
     # Session cookie (master plan 5.1, 6.1): opaque token, HttpOnly, SameSite=Lax.
     session_cookie_name: str = "tabyl_session"
     session_ttl_days: int = 7
