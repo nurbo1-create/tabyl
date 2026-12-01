@@ -28,7 +28,8 @@ With the backend on port 8000, `npm run dev` in `frontend/` proxies `/api` and `
 | `GET /api/v1/auth/me` | `200` User with own `email`, or `401` |
 | `POST /api/v1/listings` | Create a `LOST`/`FOUND` listing (sign-in required) → `201` details |
 | `GET /api/v1/listings/{id}` | Details; `RETURNED` only for the author, else `404` |
-| `GET /api/v1/listings`, `/mine`, photo, status | arrive with BE-05..BE-07 |
+| `GET /api/v1/listings` | Public catalog: `ACTIVE` only, newest first; `q` (title/description, any case), `type`, `category`, `city` (exact, any case), `page` ≥ 1, `page_size` 1–50 (default 20); no contact data in items |
+| `/listings/mine`, photo, status | arrive with BE-06, BE-07 |
 
 ### Listing rules (master plan 2.3, 5.3)
 

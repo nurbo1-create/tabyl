@@ -54,6 +54,19 @@ class ListingRecord:
     updated_at: datetime
 
 
+@dataclass(frozen=True)
+class ListingFilter:
+    """Catalog query. Text matching is case-insensitive; ``q`` is a substring of title or
+    description, ``city`` an exact match."""
+
+    status: str | None = None
+    owner_id: UUID | None = None
+    type: str | None = None
+    category: str | None = None
+    city: str | None = None
+    q: str | None = None
+
+
 class EmailTakenError(Exception):
     """Raised when a user with the same normalised email already exists."""
 
@@ -73,6 +86,11 @@ class SessionRepository(Protocol):
 class ListingRepository(Protocol):
     def add_listing(self, listing: ListingRecord) -> None: ...
     def get_listing(self, listing_id: UUID) -> ListingRecord | None: ...
+    def search_listings(
+        self, where: ListingFilter, offset: int, limit: int
+    ) -> tuple[list[ListingRecord], int]:
+        """Matching listings, newest first, plus the total count before paging."""
+        ...
 
 
 class InMemoryStore(UserRepository, SessionRepository, ListingRepository):
@@ -124,3 +142,21 @@ class InMemoryStore(UserRepository, SessionRepository, ListingRepository):
 
     def get_listing(self, listing_id: UUID) -> ListingRecord | None:
         return self._listings.get(listing_id)
+
+    def search_listings(
+        self, where: ListingFilter, offset: int, limit: int
+    ) -> tuple[list[ListingRecord], int]:
+        q = where.q.casefold() if where.q else None
+        city = where.city.casefold() if where.city else None
+        matches = [
+            item
+            for item in list(self._listings.values())
+            if (where.status is None or item.status == where.status)
+            and (where.owner_id is None or item.owner_id == where.owner_id)
+            and (where.type is None or item.type == where.type)
+            and (where.category is None or item.category == where.category)
+            and (city is None or item.city.casefold() == city)
+            and (q is None or q in item.title.casefold() or q in item.description.casefold())
+        ]
+        matches.sort(key=lambda item: (item.created_at, str(item.id)), reverse=True)
+        return matches[offset : offset + limit], len(matches)

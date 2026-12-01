@@ -9,10 +9,17 @@ TODO(BE-03): CSRF token + Origin check on POST.
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.core.deps import CurrentUser, OptionalUser, get_listings_service
-from app.schemas.listings import ListingCreate, ListingDetails
+from app.schemas.listings import (
+    Category,
+    ListingCreate,
+    ListingDetails,
+    ListingSummary,
+    ListingType,
+    Page,
+)
 from app.services.listings_service import EventDateInFuture, ListingNotFound, ListingsService
 from app.services.storage import ListingRecord
 
@@ -27,6 +34,24 @@ ListingsDep = Annotated[ListingsService, Depends(get_listings_service)]
 def photo_url(listing: ListingRecord) -> str | None:
     # Served through the backend /media route (BE-07); never the container path.
     return f"/media/{listing.photo_path}" if listing.photo_path else None
+
+
+def _blank_to_none(value: str | None) -> str | None:
+    value = value.strip() if value else None
+    return value or None
+
+
+def to_summary(listing: ListingRecord) -> ListingSummary:
+    return ListingSummary(
+        id=listing.id,
+        type=listing.type,
+        title=listing.title,
+        category=listing.category,
+        city=listing.city,
+        status=listing.status,
+        photo_url=photo_url(listing),
+        created_at=listing.created_at,
+    )
 
 
 def to_details(listing: ListingRecord) -> ListingDetails:
@@ -45,6 +70,37 @@ def to_details(listing: ListingRecord) -> ListingDetails:
         contact_method=listing.contact_method if listing.contact_consent else None,
         contact_value=listing.contact_value if listing.contact_consent else None,
         updated_at=listing.updated_at,
+    )
+
+
+@router.get(
+    "",
+    response_model=Page[ListingSummary],
+    summary="Public catalog: ACTIVE listings, newest first, with search and filters",
+)
+def list_listings(
+    listings: ListingsDep,
+    q: Annotated[
+        str | None,
+        Query(max_length=100, description="Case-insensitive text in title or description"),
+    ] = None,
+    type: Annotated[ListingType | None, Query()] = None,
+    category: Annotated[Category | None, Query()] = None,
+    city: Annotated[str | None, Query(max_length=100, description="Exact city, any case")] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> Page[ListingSummary]:
+    items, total = listings.search_active(
+        q=_blank_to_none(q),
+        type=type,
+        category=category,
+        city=_blank_to_none(city),
+        page=page,
+        page_size=page_size,
+    )
+    # Catalog items never carry contact data (master plan 5.2).
+    return Page(
+        items=[to_summary(item) for item in items], total=total, page=page, page_size=page_size
     )
 
 
