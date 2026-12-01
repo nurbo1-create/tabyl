@@ -2,6 +2,9 @@
 
 FastAPI + Pydantic v2 (Python 3.11+). Owner: Абыл (master plan, section 8.B).
 
+**API contract:** [`docs/api-contract.md`](../docs/api-contract.md) — endpoints, fields, errors and real
+examples. `tests/test_api_contract_doc.py` fails if an endpoint is added or removed without updating it.
+
 ## Commands
 
 ```bash
