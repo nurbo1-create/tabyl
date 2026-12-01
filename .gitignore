@@ -27,5 +27,6 @@ build/
 
 # Local logs and OS metadata
 *.log
+/backend/tabyl.sqlite3*
 .DS_Store
 Thumbs.db
