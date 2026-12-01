@@ -11,6 +11,8 @@ Repository: https://github.com/nurbo1-create/tabyl
 
 - **Демо и итоговая приёмка:** [docs/demo.md](docs/demo.md) (сценарий 4.1, результаты, скриншоты, ограничения)
 - **Контракт API:** [docs/api-contract.md](docs/api-contract.md)
+- **Проект по неделям курса:** [docs/weeks.md](docs/weeks.md) (тема, лабораторная и что сделано в коде)
+- **QA-матрица и чек-лист релиза:** [docs/qa-test-matrix.md](docs/qa-test-matrix.md)
 
 ## Команда и вклад
 
