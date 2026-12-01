@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router-dom'
 import { Layout } from '../components/Layout'
+import { RequireAuth } from '../features/auth/RequireAuth'
 import { CatalogPage } from '../pages/CatalogPage'
 import { ListingDetailsPage } from '../pages/ListingDetailsPage'
 import { LoginPage } from '../pages/LoginPage'
@@ -14,11 +15,17 @@ export const routes: RouteObject[] = [
     element: <Layout />,
     children: [
       { index: true, element: <CatalogPage /> },
-      { path: 'listings/new', element: <NewListingPage /> },
       { path: 'listings/:id', element: <ListingDetailsPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
-      { path: 'my-listings', element: <MyListingsPage /> },
+      {
+        // Creating a listing and managing your own need a session (US-03, US-10).
+        element: <RequireAuth />,
+        children: [
+          { path: 'listings/new', element: <NewListingPage /> },
+          { path: 'my-listings', element: <MyListingsPage /> },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

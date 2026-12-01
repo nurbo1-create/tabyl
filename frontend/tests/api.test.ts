@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, extractDetail } from '../src/api/errors'
 import { buildQuery, requestJson } from '../src/api/http'
+import { httpAuthApi } from '../src/api/auth'
 import { httpListingsApi } from '../src/api/listings'
-import { createMockListingsApi } from '../src/api/mockListings'
+import { createMockBackend } from '../src/api/mockBackend'
+import { DEMO_PASSWORD, DEMO_USER } from '../src/api/mockAuth'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -51,10 +53,35 @@ describe('http client', () => {
     expect(error).toBeInstanceOf(ApiError)
     expect((error as ApiError).isNetwork).toBe(true)
   })
+
+  it('treats 401 from /auth/me as "not signed in" and keeps other errors', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
+    expect(await httpAuthApi.me()).toBeNull()
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 500 })))
+    await expect(httpAuthApi.me()).rejects.toMatchObject({ status: 500 })
+  })
+
+  it('sends login, my listings and the status change to the contract paths', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response('{}', { status: 200 })))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await httpAuthApi.login({ email: 'user@example.com', password: 'synthetic-pass' })
+    await httpListingsApi.mine({ page: 2 })
+    await httpListingsApi.markReturned('abc')
+    const [login, mine, status] = fetchMock.mock.calls as [string, RequestInit][]
+
+    expect(login).toEqual(['/api/v1/auth/login', expect.objectContaining({ method: 'POST' })])
+    expect(mine?.[0]).toBe('/api/v1/listings/mine?page=2')
+    expect(status).toEqual([
+      '/api/v1/listings/abc/status',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ status: 'RETURNED' }) }),
+    ])
+  })
 })
 
 describe('mock listings api', () => {
-  const api = createMockListingsApi(undefined, 0)
+  const api = createMockBackend({ latencyMs: 0 }).listings
 
   it('returns only ACTIVE listings, newest first, and filters like the contract', async () => {
     const all = await api.list({ page_size: 50 })
@@ -71,6 +98,59 @@ describe('mock listings api', () => {
   it('clamps page size to 1..50 and returns 404 for missing listings', async () => {
     expect((await api.list({ page_size: 500 })).page_size).toBe(50)
     await expect(api.get('missing')).rejects.toMatchObject({ status: 404 })
+  })
+})
+
+describe('mock auth and ownership', () => {
+  const credentials = { email: DEMO_USER.email, password: DEMO_PASSWORD }
+
+  it('keeps the session in memory and hides email from the public user', async () => {
+    const { auth } = createMockBackend({ latencyMs: 0 })
+    expect(await auth.me()).toBeNull()
+    await expect(auth.login({ ...credentials, password: 'wrong-password' })).rejects.toMatchObject({ status: 401 })
+
+    const user = await auth.login({ ...credentials, email: ' Demo@Example.com ' })
+    expect(user).toEqual({ id: DEMO_USER.id, display_name: DEMO_USER.display_name, created_at: DEMO_USER.created_at })
+    expect(await auth.me()).toMatchObject({ email: DEMO_USER.email })
+
+    await auth.logout()
+    expect(await auth.me()).toBeNull()
+  })
+
+  it('rejects a duplicate email and rate-limits repeated failed logins', async () => {
+    const { auth } = createMockBackend({ latencyMs: 0 })
+    await expect(
+      auth.register({ display_name: 'Test', email: 'DEMO@example.com', password: 'long-enough' }),
+    ).rejects.toMatchObject({ status: 409 })
+
+    for (let i = 0; i < 5; i += 1) {
+      await expect(auth.login({ ...credentials, password: 'nope-nope' })).rejects.toMatchObject({ status: 401 })
+    }
+    await expect(auth.login(credentials)).rejects.toMatchObject({ status: 429 })
+  })
+
+  it('requires a session for mine/status and lets only the author return a listing', async () => {
+    const { auth, listings } = createMockBackend({ latencyMs: 0 })
+    await expect(listings.mine({})).rejects.toMatchObject({ status: 401 })
+
+    await auth.login(credentials)
+    const mine = await listings.mine({ page_size: 50 })
+    expect(mine.items.some((item) => item.status === 'RETURNED')).toBe(true)
+
+    const active = mine.items.find((item) => item.status === 'ACTIVE')!
+    const returned = await listings.markReturned(active.id)
+    expect(returned.status).toBe('RETURNED')
+    expect(await listings.markReturned(active.id)).toMatchObject({ status: 'RETURNED' })
+    const catalog = await listings.list({ page_size: 50 })
+    expect(catalog.items.map((item) => item.id)).not.toContain(active.id)
+    // The author still sees the returned listing; others get 404.
+    await expect(listings.get(active.id)).resolves.toMatchObject({ status: 'RETURNED' })
+
+    const someoneElses = catalog.items.find((item) => !mine.items.some((own) => own.id === item.id))!
+    await expect(listings.markReturned(someoneElses.id)).rejects.toMatchObject({ status: 403 })
+
+    await auth.logout()
+    await expect(listings.get(active.id)).rejects.toMatchObject({ status: 404 })
   })
 })
 

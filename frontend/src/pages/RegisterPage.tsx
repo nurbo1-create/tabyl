@@ -1,13 +1,42 @@
-import { InProgress } from '../components/InProgress'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
+import { AuthForm } from '../features/auth/AuthForm'
+import { safeReturnPath } from '../features/auth/returnPath'
+import { useAuth } from '../features/auth/useAuth'
 import { useI18n } from '../i18n/useI18n'
 
 export function RegisterPage() {
   const { t } = useI18n()
+  const { status, register, login } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const returnTo = safeReturnPath(location.state)
+
+  if (status === 'authenticated') return <Navigate to={returnTo} replace />
+
   return (
     <>
-      <PageHeader title={t('register.title')} />
-      <InProgress task="FE-02" />
+      <PageHeader title={t('register.title')} lead={t('register.lead')} />
+      <AuthForm
+        mode="register"
+        onSubmit={async ({ display_name, email, password }) => {
+          await register({ display_name, email, password })
+          try {
+            await login({ email, password })
+          } catch {
+            // The account exists; let the person sign in by hand.
+            navigate('/login', { replace: true, state: location.state })
+          }
+        }}
+        footer={
+          <>
+            {t('register.haveAccount')}{' '}
+            <Link to="/login" state={location.state}>
+              {t('register.toLogin')}
+            </Link>
+          </>
+        }
+      />
     </>
   )
 }

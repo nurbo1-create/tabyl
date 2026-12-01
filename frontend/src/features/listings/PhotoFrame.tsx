@@ -12,7 +12,7 @@ export function PhotoFrame({
   src: string | null
   alt: string
   category: Category
-  size?: 'card' | 'large'
+  size?: 'card' | 'large' | 'thumb'
 }) {
   const { t } = useI18n()
   return (
@@ -21,7 +21,9 @@ export function PhotoFrame({
         <img className={styles.image} src={src} alt={alt} loading="lazy" decoding="async" />
       ) : (
         <div className={styles.placeholder}>
-          <span className={styles.placeholderCategory}>{t(`category.${category}`)}</span>
+          {size === 'thumb' ? null : (
+            <span className={styles.placeholderCategory}>{t(`category.${category}`)}</span>
+          )}
           {size === 'large' ? <span>{t('details.noPhoto')}</span> : null}
         </div>
       )}

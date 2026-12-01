@@ -6,6 +6,10 @@ export interface ListingsApi {
   get(id: string, signal?: AbortSignal): Promise<ListingDetails>
   create(input: NewListingInput): Promise<ListingDetails>
   uploadPhoto(id: string, file: File): Promise<ListingDetails>
+  /** GET /listings/mine — the author's own listings, RETURNED included. */
+  mine(query: Pick<ListingQuery, 'page' | 'page_size'>, signal?: AbortSignal): Promise<Page<ListingSummary>>
+  /** PATCH /listings/{id}/status — only the author, ACTIVE → RETURNED. */
+  markReturned(id: string): Promise<ListingDetails>
 }
 
 export const httpListingsApi: ListingsApi = {
@@ -28,4 +32,12 @@ export const httpListingsApi: ListingsApi = {
       body,
     })
   },
+  mine: (query, signal) =>
+    requestJson<Page<ListingSummary>>(`/listings/mine${buildQuery({ ...query })}`, { signal }),
+  markReturned: (id) =>
+    requestJson<ListingDetails>(`/listings/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'RETURNED' }),
+    }),
 }

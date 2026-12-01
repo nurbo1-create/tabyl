@@ -23,7 +23,7 @@ session cookie stays `HttpOnly` and no API URL is baked into the bundle.
 src/
   app/          router (routes.tsx) and providers (App.tsx)
   api/          typed client for /api/v1 (contract v0.1), ApiProvider, MOCK ONLY adapter
-  features/     feature components (listings: card, badges, photo frame)
+  features/     feature components (auth: session, guards, forms; listings: card, badges, photo frame)
   lib/          small helpers (useAsync, date formatting)
   components/   shared layout and UI pieces
   pages/        one component per route from master plan section 7
@@ -40,8 +40,12 @@ tests/          Vitest tests
   (LOST / FOUND / RETURNED, feedback). Tokens live in `src/styles/tokens.css`.
 - Fonts are system stacks so Kazakh letters always render and the demo works offline.
 - The real API is the default. `VITE_API_MODE=mock` (used by `npm run dev:mock`) switches to
-  synthetic data from `src/api/mockListings.ts` and shows a MOCK ONLY banner; never ship a build
-  with it on.
+  an in-memory backend (`src/api/mockBackend.ts`: listings + auth sharing one session) and shows a
+  MOCK ONLY banner; never ship a build with it on. Mock demo account: `demo@example.com` /
+  `demo-password` (synthetic, shown on the login page only in mock mode).
+- Auth: the session is an HttpOnly cookie owned by the backend. The frontend never reads or stores a
+  token; `AuthProvider` only keeps what `GET /auth/me` returned. `/listings/new` and `/my-listings`
+  are behind `RequireAuth`, which sends guests to `/login` and back. CSRF header: TODO(BE-03).
 - Contacts are shown only on the details page and only when the API returns them (the author gave
   `contact_consent`); links are built only from values that match the declared method.
 - Pages that are not built yet show an `InProgress` note with their task id, so a placeholder is

@@ -1,6 +1,8 @@
 import type { Api } from './ApiProvider'
+import { httpAuthApi } from './auth'
 import { httpListingsApi } from './listings'
-import { createMockListingsApi } from './mockListings'
+import { DEMO_PASSWORD, DEMO_USER } from './mockAuth'
+import { createMockBackend } from './mockBackend'
 
 /**
  * The real backend is the default. Synthetic data is used only when the build
@@ -8,7 +10,11 @@ import { createMockListingsApi } from './mockListings'
  */
 export function createApi(mode: string | undefined = import.meta.env.VITE_API_MODE): Api {
   if (mode === 'mock') {
-    return { listings: createMockListingsApi(), isMock: true }
+    return {
+      ...createMockBackend(),
+      isMock: true,
+      demoAccount: { email: DEMO_USER.email, password: DEMO_PASSWORD },
+    }
   }
-  return { listings: httpListingsApi, isMock: false }
+  return { listings: httpListingsApi, auth: httpAuthApi, isMock: false }
 }

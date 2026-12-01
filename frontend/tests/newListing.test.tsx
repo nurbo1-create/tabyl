@@ -9,7 +9,7 @@ import {
   todayInKazakhstan,
   validateListingForm,
 } from '../src/features/listings/listingForm'
-import { fakeListingsApi, renderApp } from './renderApp'
+import { fakeListingsApi, renderApp, TEST_USER } from './renderApp'
 
 function created(input: NewListingInput): ListingDetails {
   return {
@@ -38,7 +38,7 @@ describe('new listing form', () => {
   it('lists every missing field and focuses the summary instead of sending', async () => {
     const create = vi.fn()
     const user = userEvent.setup()
-    renderApp('/listings/new', 'ru', { listings: fakeListingsApi({ create }) })
+    renderApp('/listings/new', 'ru', { user: TEST_USER, listings: fakeListingsApi({ create }) })
 
     await user.click(screen.getByRole('button', { name: 'Опубликовать' }))
 
@@ -54,7 +54,7 @@ describe('new listing form', () => {
     const create = vi.fn((input: NewListingInput) => Promise.resolve(created(input)))
     const get = vi.fn((id: string) => Promise.resolve({ ...created(create.mock.calls[0]![0]), id }))
     const user = userEvent.setup()
-    const { router } = renderApp('/listings/new', 'ru', { listings: fakeListingsApi({ create, get }) })
+    const { router } = renderApp('/listings/new', 'ru', { user: TEST_USER, listings: fakeListingsApi({ create, get }) })
 
     await fillRequired(user)
     await user.click(screen.getByRole('button', { name: 'Опубликовать' }))
@@ -74,7 +74,7 @@ describe('new listing form', () => {
   it('shows the visibility warning and sends the contact only with consent', async () => {
     const create = vi.fn((input: NewListingInput) => Promise.resolve(created(input)))
     const user = userEvent.setup()
-    renderApp('/listings/new', 'ru', {
+    renderApp('/listings/new', 'ru', { user: TEST_USER,
       listings: fakeListingsApi({ create, get: vi.fn().mockReturnValue(new Promise(() => {})) }),
     })
 
@@ -101,7 +101,7 @@ describe('new listing form', () => {
 
   it('rejects a photo of the wrong type or over 5 MB before sending', async () => {
     const user = userEvent.setup({ applyAccept: false })
-    renderApp('/listings/new', 'ru', { listings: fakeListingsApi() })
+    renderApp('/listings/new', 'ru', { user: TEST_USER, listings: fakeListingsApi() })
     const input = screen.getByLabelText(/Фото/) as HTMLInputElement
 
     await user.upload(input, new File(['x'], 'doc.pdf', { type: 'application/pdf' }))
@@ -116,7 +116,7 @@ describe('new listing form', () => {
     const create = vi.fn((input: NewListingInput) => Promise.resolve(created(input)))
     const uploadPhoto = vi.fn().mockRejectedValue(new ApiError(500, null))
     const user = userEvent.setup()
-    const { router } = renderApp('/listings/new', 'ru', {
+    const { router } = renderApp('/listings/new', 'ru', { user: TEST_USER,
       listings: fakeListingsApi({
         create,
         uploadPhoto,
@@ -137,7 +137,7 @@ describe('new listing form', () => {
   it('asks to log in when the API answers 401 and keeps the form', async () => {
     const create = vi.fn().mockRejectedValue(new ApiError(401, 'Not authenticated'))
     const user = userEvent.setup()
-    renderApp('/listings/new', 'ru', { listings: fakeListingsApi({ create }) })
+    renderApp('/listings/new', 'ru', { user: TEST_USER, listings: fakeListingsApi({ create }) })
 
     await fillRequired(user)
     await user.click(screen.getByRole('button', { name: 'Опубликовать' }))

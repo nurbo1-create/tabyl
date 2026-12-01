@@ -6,8 +6,9 @@
  */
 import { ApiError } from './errors'
 import type { ListingsApi } from './listings'
+import type { MockSession } from './mockSession'
 import { PHOTO_MAX_BYTES, PHOTO_TYPES } from './types'
-import type { Category, ContactMethod, ListingDetails, ListingType } from './types'
+import type { Category, ContactMethod, ListingDetails, ListingSummary, ListingType } from './types'
 
 type Seed = [
   type: ListingType,
@@ -55,29 +56,44 @@ function makeId(index: number) {
   return `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`
 }
 
-export const MOCK_LISTINGS: ListingDetails[] = SEEDS.map((seed, index) => {
-  const [type, category, title, city, place, description, contact] = seed
-  const created = new Date(BASE_TIME - index * 7 * HOUR).toISOString()
-  return {
-    id: makeId(index),
-    type,
-    category,
-    title,
-    city,
-    status: index === 4 || index === 18 ? 'RETURNED' : 'ACTIVE',
-    photo_url: null,
-    created_at: created,
-    updated_at: created,
-    description,
-    approximate_location: place,
-    event_date: created.slice(0, 10),
-    contact_method: contact ? contact[0] : null,
-    contact_value: contact ? contact[1] : null,
-  }
-})
+/** Seed listings that belong to the demo user, so "My listings" is not empty. */
+const DEMO_OWNED = new Set([0, 4, 8, 13])
 
-const wait = (ms: number, signal?: AbortSignal) =>
+/** A stored listing plus its author. `owner_id` never leaves the mock. */
+export interface MockRecord extends ListingDetails {
+  owner_id: string
+}
+
+export function createMockRecords(demoUserId: string): MockRecord[] {
+  return SEEDS.map((seed, index) => {
+    const [type, category, title, city, place, description, contact] = seed
+    const created = new Date(BASE_TIME - index * 7 * HOUR).toISOString()
+    return {
+      id: makeId(index),
+      type,
+      category,
+      title,
+      city,
+      status: index === 4 || index === 18 ? 'RETURNED' : 'ACTIVE',
+      photo_url: null,
+      created_at: created,
+      updated_at: created,
+      description,
+      approximate_location: place,
+      event_date: created.slice(0, 10),
+      contact_method: contact ? contact[0] : null,
+      contact_value: contact ? contact[1] : null,
+      owner_id: DEMO_OWNED.has(index) ? demoUserId : `seed-author-${index}`,
+    }
+  })
+}
+
+export const wait = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'))
+      return
+    }
     const timer = setTimeout(resolve, ms)
     signal?.addEventListener('abort', () => {
       clearTimeout(timer)
@@ -85,19 +101,58 @@ const wait = (ms: number, signal?: AbortSignal) =>
     })
   })
 
-export function createMockListingsApi(
-  seed: ListingDetails[] = MOCK_LISTINGS,
-  latencyMs = 250,
-): ListingsApi {
+const details = ({ owner_id: _owner, ...listing }: MockRecord): ListingDetails => ({ ...listing })
+
+const summary = ({ id, type, title, category, city, status, photo_url, created_at }: MockRecord): ListingSummary => ({
+  id,
+  type,
+  title,
+  category,
+  city,
+  status,
+  photo_url,
+  created_at,
+})
+
+function paginate(items: MockRecord[], page?: number, pageSize?: number) {
+  const current = Math.max(1, Math.trunc(page ?? 1))
+  const size = Math.min(50, Math.max(1, Math.trunc(pageSize ?? 20)))
+  const sorted = [...items].sort((a, b) => b.created_at.localeCompare(a.created_at))
+  return {
+    items: sorted.slice((current - 1) * size, current * size).map(summary),
+    total: sorted.length,
+    page: current,
+    page_size: size,
+  }
+}
+
+/**
+ * In-memory listings backend. It follows the access rules of the contract:
+ * create/mine/status need a session, only the author may change a listing,
+ * and RETURNED listings are visible only to their author.
+ */
+export function createMockListingsApi(records: MockRecord[], session: MockSession, latencyMs = 250): ListingsApi {
   // Each api instance keeps its own copy, so created listings live only in this tab.
-  const data = seed.map((item) => ({ ...item }))
+  const data = records.map((item) => ({ ...item }))
+
+  const requireUser = () => {
+    const userId = session.userId
+    if (!userId) throw new ApiError(401, 'Not authenticated')
+    return userId
+  }
+
+  const findOwned = (id: string) => {
+    const userId = requireUser()
+    const item = data.find((listing) => listing.id === id)
+    if (!item) throw new ApiError(404, 'Listing not found')
+    if (item.owner_id !== userId) throw new ApiError(403, 'Only the author can change this listing')
+    return item
+  }
+
   return {
     async list(query, signal) {
       await wait(latencyMs, signal)
-      const page = Math.max(1, Math.trunc(query.page ?? 1))
-      const pageSize = Math.min(50, Math.max(1, Math.trunc(query.page_size ?? 20)))
       const needle = query.q?.trim().toLocaleLowerCase()
-
       const matches = data
         .filter((item) => item.status === 'ACTIVE')
         .filter((item) => !query.type || item.type === query.type)
@@ -109,35 +164,24 @@ export function createMockListingsApi(
             item.title.toLocaleLowerCase().includes(needle) ||
             item.description.toLocaleLowerCase().includes(needle),
         )
-        .sort((a, b) => b.created_at.localeCompare(a.created_at))
-
-      const items = matches
-        .slice((page - 1) * pageSize, page * pageSize)
-        .map(({ id, type, title, category, city, status, photo_url, created_at }) => ({
-          id,
-          type,
-          title,
-          category,
-          city,
-          status,
-          photo_url,
-          created_at,
-        }))
-
-      return { items, total: matches.length, page, page_size: pageSize }
+      return paginate(matches, query.page, query.page_size)
     },
 
     async get(id, signal) {
       await wait(latencyMs, signal)
-      const item = data.find((listing) => listing.id === id && listing.status === 'ACTIVE')
+      const item = data.find(
+        (listing) =>
+          listing.id === id && (listing.status === 'ACTIVE' || listing.owner_id === session.userId),
+      )
       if (!item) throw new ApiError(404, 'Listing not found')
-      return { ...item }
+      return details(item)
     },
 
     async create(input) {
       await wait(latencyMs)
+      const userId = requireUser()
       const now = new Date().toISOString()
-      const listing: ListingDetails = {
+      const listing: MockRecord = {
         id: crypto.randomUUID(),
         type: input.type,
         title: input.title,
@@ -152,22 +196,46 @@ export function createMockListingsApi(
         photo_url: null,
         created_at: now,
         updated_at: now,
+        owner_id: userId,
       }
       data.unshift(listing)
-      return { ...listing }
+      return details(listing)
     },
 
     async uploadPhoto(id, file) {
       await wait(latencyMs)
-      const item = data.find((listing) => listing.id === id)
-      if (!item) throw new ApiError(404, 'Listing not found')
+      const item = findOwned(id)
       if (file.size > PHOTO_MAX_BYTES) throw new ApiError(413, 'Image is larger than 5 MiB')
       if (!(PHOTO_TYPES as readonly string[]).includes(file.type)) {
         throw new ApiError(415, 'Unsupported image type')
       }
       item.photo_url = URL.createObjectURL(file)
       item.updated_at = new Date().toISOString()
-      return { ...item }
+      return details(item)
+    },
+
+    async mine(query, signal) {
+      await wait(latencyMs, signal)
+      const userId = requireUser()
+      return paginate(
+        data.filter((item) => item.owner_id === userId),
+        query.page,
+        query.page_size,
+      )
+    },
+
+    async markReturned(id) {
+      await wait(latencyMs)
+      const item = findOwned(id)
+      // Idempotent: marking an already returned listing changes nothing.
+      if (item.status !== 'RETURNED') {
+        item.status = 'RETURNED'
+        item.updated_at = new Date().toISOString()
+      }
+      return details(item)
     },
   }
 }
+
+/** Public view of the seed data, for tests and fixtures. */
+export const MOCK_LISTINGS: ListingDetails[] = createMockRecords('mock-owner').map(details)

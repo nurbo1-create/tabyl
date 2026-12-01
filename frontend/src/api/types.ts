@@ -78,3 +78,20 @@ export interface NewListingInput {
 
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+
+/** Public user (5.1). `email` comes only from GET /auth/me for the signed-in user. */
+export interface User {
+  id: string
+  display_name: string
+  created_at: string
+  email?: string
+}
+
+export interface LoginInput {
+  email: string
+  password: string
+}
+
+export interface RegisterInput extends LoginInput {
+  display_name: string
+}
