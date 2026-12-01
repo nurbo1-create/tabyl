@@ -4,11 +4,13 @@ services:
       context: ./backend
     environment:
       TABYL_ENV: ${TABYL_ENV:-development}
+      TABYL_DATABASE_URL: ${TABYL_DATABASE_URL:-sqlite:////app/data/tabyl.sqlite3}
       TABYL_MEDIA_DIR: /app/media
     ports:
       - "8000:8000"
     volumes:
       - backend_media:/app/media
+      - backend_data:/app/data
     healthcheck:
       test:
         [
@@ -40,5 +42,6 @@ services:
     restart: unless-stopped
 
 volumes:
+  backend_data:
   backend_media:
   frontend_node_modules:
