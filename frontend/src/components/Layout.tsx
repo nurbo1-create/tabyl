@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useApi } from '../api/ApiProvider'
 import { useI18n } from '../i18n/useI18n'
 import { LanguageSwitch } from './LanguageSwitch'
 import styles from './Layout.module.css'
@@ -9,6 +10,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout() {
   const { t } = useI18n()
+  const { isMock } = useApi()
   const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -22,6 +24,12 @@ export function Layout() {
       <a className={styles.skipLink} href="#main">
         {t('a11y.skipToContent')}
       </a>
+
+      {isMock ? (
+        <p className={styles.mockBanner} role="note">
+          {t('mock.banner')}
+        </p>
+      ) : null}
 
       <header className={styles.header}>
         <div className={styles.headerInner}>
