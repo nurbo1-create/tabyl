@@ -134,6 +134,10 @@ class SQLiteStore(UserRepository, SessionRepository, ListingRepository):
 
 def create_sqlite_store(database_url: str) -> SQLiteStore:
     """Create a thread-safe store for a SQLite database initialized with Alembic."""
+    return SQLiteStore(_create_sqlite_engine(database_url))
+
+
+def _create_sqlite_engine(database_url: str) -> Engine:
     url = make_url(database_url)
     if url.drivername not in {"sqlite", "sqlite+pysqlite"}:
         raise ValueError("database_url must use sqlite or sqlite+pysqlite")
@@ -152,4 +156,4 @@ def create_sqlite_store(database_url: str) -> SQLiteStore:
         # An explicit transaction gives the page and its total one read snapshot.
         connection.exec_driver_sql("BEGIN")
 
-    return SQLiteStore(engine)
+    return engine
