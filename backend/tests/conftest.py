@@ -36,10 +36,29 @@ def app(settings: Settings, clock: FakeClock):
     return create_app(settings, clock=clock)
 
 
-def make_client(app) -> TestClient:
-    # https base URL: the session cookie is Secure outside development.
+class BrowserClient(TestClient):
+    """Behaves like the frontend: on every request it copies the current
+    ``tabyl_csrf`` cookie into ``X-CSRF-Token`` (so token rotation after login and
+    logout is followed). Set ``send_csrf = False`` to act like a forged request.
+    Headers passed explicitly to a call win."""
+
+    send_csrf = True
+
+    def request(self, method, url, **kwargs):  # type: ignore[override]
+        token = self.cookies.get("tabyl_csrf")
+        if self.send_csrf and token:
+            kwargs["headers"] = {"X-CSRF-Token": token, **(kwargs.get("headers") or {})}
+        return super().request(method, url, **kwargs)
+
+
+def make_client(app, csrf: bool = True) -> BrowserClient:
+    # https base URL: cookies are Secure outside development.
     # raise_server_exceptions=False: assert on the 500 response the browser would get.
-    return TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
+    client = BrowserClient(app, base_url="https://testserver", raise_server_exceptions=False)
+    client.send_csrf = csrf
+    if csrf:
+        client.get("/api/v1/auth/me")  # like the app's first request: receives tabyl_csrf
+    return client
 
 
 @pytest.fixture

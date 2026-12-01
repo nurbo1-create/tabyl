@@ -22,6 +22,26 @@ class Settings(BaseSettings):
     session_cookie_name: str = "tabyl_session"
     session_ttl_days: int = 7
 
+    # CSRF (BE-03, master plan 5.1): double-submit cookie + header, plus Origin check.
+    csrf_cookie_name: str = "tabyl_csrf"
+    csrf_header_name: str = "X-CSRF-Token"
+    # Extra browser origins allowed for state-changing requests, besides the API's own
+    # origin. Never "*". Example: TABYL_ALLOWED_ORIGINS='["http://localhost:5173"]'
+    allowed_origins: list[str] = []
+
+    @property
+    def effective_allowed_origins(self) -> set[str]:
+        """Configured origins plus the Vite dev server in development (agreed with Нурбол)."""
+        origins = {o.rstrip("/") for o in self.allowed_origins}
+        if self.env == "development":
+            origins |= {"http://localhost:5173", "http://127.0.0.1:5173"}
+        return origins
+
+    # Login brute-force protection (BE-03, master plan 5.1, 11.2).
+    login_max_failures: int = 5  # per email within the window
+    login_max_failures_per_ip: int = 20  # per client address within the window
+    login_window_minutes: int = 15
+
     # Listing photos (master plan 6.3): local directory / Docker volume, demo only.
     media_dir: Path = Path("media")
     max_photo_bytes: int = 5 * 1024 * 1024  # 5 MiB (contract 5.3)

@@ -26,6 +26,7 @@ With the backend on port 8000, `npm run dev` in `frontend/` proxies `/api` and `
 | `POST /api/v1/auth/login` | `{email, password}` → `200` public User + HttpOnly session cookie |
 | `POST /api/v1/auth/logout` | `204`, session revoked on the server |
 | `GET /api/v1/auth/me` | `200` User with own `email`, or `401` |
+| `GET /api/v1/auth/csrf` | `{"csrf_token": ...}` and the `tabyl_csrf` cookie |
 | `POST /api/v1/listings` | Create a `LOST`/`FOUND` listing (sign-in required) → `201` details |
 | `GET /api/v1/listings/{id}` | Details; `RETURNED` only for the author, else `404` |
 | `GET /api/v1/listings` | Public catalog: `ACTIVE` only, newest first; `q` (title/description, any case), `type`, `category`, `city` (exact, any case), `page` ≥ 1, `page_size` 1–50 (default 20); no contact data in items |
@@ -62,6 +63,8 @@ Read from environment variables with the `TABYL_` prefix (or a local `.env`, whi
 |---|---|---|
 | `TABYL_ENV` | `development` | `development`, `test` or `production`; production hides `/docs`; the session cookie is `Secure` everywhere except `development` |
 | `TABYL_SESSION_TTL_DAYS` | `7` | Session lifetime |
+| `TABYL_ALLOWED_ORIGINS` | `[]` | Extra origins allowed for state-changing requests (JSON list); same origin always allowed; never `*` |
+| `TABYL_LOGIN_MAX_FAILURES` / `_PER_IP` / `TABYL_LOGIN_WINDOW_MINUTES` | `5` / `20` / `15` | Login rate limit |
 | `TABYL_MEDIA_DIR` | `media` | Folder for listing photos (`/app/media` in the Docker image) |
 | `TABYL_MAX_PHOTO_BYTES` | `5242880` | Photo size limit (5 MiB) |
 
@@ -72,7 +75,17 @@ Read from environment variables with the `TABYL_` prefix (or a local `.env`, whi
   `Secure` outside development, 7 days). Storage keeps only its SHA-256 hash.
 - Logout revokes the session on the server, so an old cookie stops working.
 - Wrong password and unknown email return the same `401 Invalid email or password`.
-- CSRF/Origin check and login rate limit: **BE-03** (not yet).
+- **CSRF (BE-03):** every `POST`/`PUT`/`PATCH`/`DELETE` needs the `tabyl_csrf` cookie value echoed in
+  the `X-CSRF-Token` header (double submit; the cookie is readable, `SameSite=Lax`), and a browser
+  `Origin` must be the API's own origin or one of `TABYL_ALLOWED_ORIGINS` (`Origin: null` refused).
+  Failures → `403 CSRF token missing or invalid` / `403 Origin not allowed`.
+  `GET /api/v1/auth/csrf` returns the token; any response sets the cookie if it is missing, so a
+  guest's first `GET /api/v1/auth/me` already has it. Login and logout issue a **new** token.
+  In development `http://localhost:5173` and `http://127.0.0.1:5173` are allowed origins.
+  The frontend client (`frontend/src/api/http.ts`) does this automatically.
+- **Login rate limit (BE-03):** 5 failed logins per email or 20 per client address within 15 minutes →
+  `429 Too many login attempts, try again later` with `Retry-After`; while locked even the right
+  password waits. A successful login clears the email's counter. In memory, per process (demo).
 
 ## Temporary storage (TEST DOUBLE)
 
@@ -92,7 +105,7 @@ a plain `500 {"detail": "Internal server error"}` without a stack trace.
 ```text
 app/
   main.py      create_app(): routers, error handlers, docs
-  core/        settings, error handling, auth.py (Argon2, session tokens), deps.py
+  core/        settings, errors, auth.py (Argon2, session tokens), csrf.py, rate_limit.py, deps.py
   routers/     health.py (/health), media.py (/media), api.py (/api/v1), auth.py, listings.py
   schemas/     Pydantic request/response models — agreed with Нурбек
   services/    business logic: auth_service.py, listings_service.py, storage.py (protocols + TEST DOUBLE)
