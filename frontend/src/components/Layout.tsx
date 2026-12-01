@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useApi } from '../api/ApiProvider'
+import { useAuth } from '../features/auth/useAuth'
 import { useI18n } from '../i18n/useI18n'
 import { LanguageSwitch } from './LanguageSwitch'
 import styles from './Layout.module.css'
@@ -13,6 +14,23 @@ export function Layout() {
   const { isMock } = useApi()
   const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const auth = useAuth()
+  const navigate = useNavigate()
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutFailed, setLogoutFailed] = useState(false)
+
+  const logout = async () => {
+    setLoggingOut(true)
+    setLogoutFailed(false)
+    try {
+      await auth.logout()
+      navigate('/')
+    } catch {
+      setLogoutFailed(true)
+    } finally {
+      setLoggingOut(false)
+    }
+  }
 
   // Close the mobile menu after every navigation.
   useEffect(() => {
@@ -70,9 +88,26 @@ export function Layout() {
 
             <div className={styles.actions}>
               <LanguageSwitch />
-              <NavLink to="/login" className={navClass}>
-                {t('nav.login')}
-              </NavLink>
+              {auth.status === 'authenticated' ? (
+                <div className={styles.account}>
+                  <span className={styles.userName} title={auth.user.display_name}>
+                    {t('auth.signedInAs', { name: auth.user.display_name })}
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.logout}
+                    onClick={logout}
+                    disabled={loggingOut}
+                  >
+                    {t(loggingOut ? 'auth.loggingOut' : 'auth.logout')}
+                  </button>
+                </div>
+              ) : null}
+              {auth.status === 'anonymous' ? (
+                <NavLink to="/login" className={navClass}>
+                  {t('nav.login')}
+                </NavLink>
+              ) : null}
               <Link to="/listings/new" className={styles.primaryAction}>
                 {t('nav.newListing')}
               </Link>
@@ -80,6 +115,12 @@ export function Layout() {
           </div>
         </div>
       </header>
+
+      {logoutFailed ? (
+        <p className={styles.logoutError} role="alert">
+          {t('auth.error.logout')}
+        </p>
+      ) : null}
 
       <main id="main" className={styles.main} tabIndex={-1}>
         <Outlet />

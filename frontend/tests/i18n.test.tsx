@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { kk } from '../src/i18n/kk'
 import { ru } from '../src/i18n/ru'
-import { renderApp } from './renderApp'
+import { renderApp, TEST_USER } from './renderApp'
 
 describe('KK/RU interface', () => {
   it('uses Kazakh by default', () => {
@@ -13,7 +13,7 @@ describe('KK/RU interface', () => {
   })
 
   it('switches language without leaving the current page and remembers the choice', async () => {
-    const { router } = renderApp('/my-listings')
+    const { router } = renderApp('/my-listings', undefined, { user: TEST_USER })
     expect(screen.getByRole('heading', { level: 1, name: kk['myListings.title'] })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Русский' }))
