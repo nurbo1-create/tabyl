@@ -40,9 +40,7 @@ jobs:
       - name: Build backend image
         run: docker build -t tabyl-backend:scan ./backend
       - name: Scan backend image
-        uses: aquasecurity/trivy-action@v0.28.0
-        with:
-          image-ref: tabyl-backend:scan
-          format: table
-          severity: HIGH,CRITICAL
-          exit-code: '1'
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          aquasec/trivy:0.58.2 image --format table
+          --severity HIGH,CRITICAL --exit-code 1 tabyl-backend:scan
