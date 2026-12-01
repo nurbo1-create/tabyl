@@ -18,8 +18,8 @@ Repository: https://github.com/nurbo1-create/tabyl
 |---|---|---|
 | Нурбол (`nurbo1-create`) | Frontend, продуктовая приёмка, владелец репозитория | FE-01…FE-08: #1–#5, #12, #13, #15 |
 | Абыл (`hollanddz228`) | Backend, API, авторизация | BE-01…BE-08: #6–#11, #18, #20 (в `main` через #21) |
-| Нурбек (`nurbektasemen-cmd`) | База данных, модели, миграции | DB-01…DB-03: #14, #16 |
-| Амир (`JustAm1r`) | DevOps, CI, Docker | OPS-01, OPS-03: #17 |
+| Нурбек (`nurbektasemen-cmd`) | База данных, модели, миграции | DB-01…DB-03, DB-05, DB-06: #14, #16, #22, #23 |
+| Амир (`JustAm1r`) | DevOps, CI, Docker | OPS-01, OPS-03: #17, #24 |
 
 ## Архитектура
 
