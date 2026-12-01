@@ -79,7 +79,9 @@ Read from environment variables with the `TABYL_` prefix (or a local `.env`, whi
   the `X-CSRF-Token` header (double submit; the cookie is readable, `SameSite=Lax`), and a browser
   `Origin` must be the API's own origin or one of `TABYL_ALLOWED_ORIGINS` (`Origin: null` refused).
   Failures → `403 CSRF token missing or invalid` / `403 Origin not allowed`.
-  `GET /api/v1/auth/csrf` returns the token; any response sets the cookie if it is missing.
+  `GET /api/v1/auth/csrf` returns the token; any response sets the cookie if it is missing, so a
+  guest's first `GET /api/v1/auth/me` already has it. Login and logout issue a **new** token.
+  In development `http://localhost:5173` and `http://127.0.0.1:5173` are allowed origins.
   The frontend client (`frontend/src/api/http.ts`) does this automatically.
 - **Login rate limit (BE-03):** 5 failed logins per email or 20 per client address within 15 minutes →
   `429 Too many login attempts, try again later` with `Retry-After`; while locked even the right

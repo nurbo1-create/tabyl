@@ -29,6 +29,14 @@ class Settings(BaseSettings):
     # origin. Never "*". Example: TABYL_ALLOWED_ORIGINS='["http://localhost:5173"]'
     allowed_origins: list[str] = []
 
+    @property
+    def effective_allowed_origins(self) -> set[str]:
+        """Configured origins plus the Vite dev server in development (agreed with Нурбол)."""
+        origins = {o.rstrip("/") for o in self.allowed_origins}
+        if self.env == "development":
+            origins |= {"http://localhost:5173", "http://127.0.0.1:5173"}
+        return origins
+
     # Login brute-force protection (BE-03, master plan 5.1, 11.2).
     login_max_failures: int = 5  # per email within the window
     login_max_failures_per_ip: int = 20  # per client address within the window

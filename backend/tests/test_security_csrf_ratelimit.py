@@ -79,11 +79,36 @@ def test_forged_cross_site_request_cannot_create_listing(app) -> None:
     # but cannot read tabyl_csrf, so it cannot set the header.
     with make_client(app) as victim:
         sign_up_and_in(victim, "victim")
-        victim.headers.pop("X-CSRF-Token")
+        victim.send_csrf = False
 
         response = victim.post(LISTINGS, json=LOST_KEYS, headers={"Origin": "https://evil.example"})
         assert response.status_code == 403
         assert victim.get(f"{LISTINGS}/mine").json()["total"] == 0
+
+
+def test_guest_gets_cookie_from_first_auth_me(bare: TestClient) -> None:
+    response = bare.get(f"{AUTH}/me")
+
+    assert response.status_code == 401
+    assert response.headers["set-cookie"].startswith("tabyl_csrf=")
+    assert "Path=/" in response.headers["set-cookie"]
+
+
+def test_login_and_logout_rotate_the_token(app) -> None:
+    with make_client(app) as client:
+        before = client.cookies.get("tabyl_csrf")
+        sign_up_and_in(client, "alice")
+        after_login = client.cookies.get("tabyl_csrf")
+        assert after_login and after_login != before
+
+        # The old token no longer works.
+        stale = client.post(f"{AUTH}/logout", headers={"X-CSRF-Token": before})
+        assert stale.status_code == 403
+
+        assert client.post(f"{AUTH}/logout").status_code == 204
+        after_logout = client.cookies.get("tabyl_csrf")
+        assert after_logout and after_logout not in (before, after_login)
+        assert client.get(f"{AUTH}/me").status_code == 401
 
 
 def test_safe_methods_need_no_token(bare: TestClient) -> None:
@@ -113,6 +138,18 @@ def test_same_origin_accepted(client: TestClient) -> None:
     )
 
     assert response.status_code == 204
+
+
+def test_vite_dev_origin_allowed_in_development() -> None:
+    from app.core.config import Settings
+    from app.main import create_app
+
+    with make_client(create_app(Settings(env="development"))) as dev:
+        ok = dev.post(f"{AUTH}/logout", headers={"Origin": "http://localhost:5173"})
+        assert ok.status_code == 204
+    with make_client(create_app(Settings(env="production"))) as prod:
+        refused = prod.post(f"{AUTH}/logout", headers={"Origin": "http://localhost:5173"})
+        assert refused.json() == ORIGIN_FAILED
 
 
 def test_configured_origin_accepted(settings, clock) -> None:

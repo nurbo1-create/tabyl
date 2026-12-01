@@ -12,6 +12,8 @@ Two independent checks on every state-changing request (POST, PUT, PATCH, DELETE
 
 Any request without a valid CSRF cookie gets a fresh one on its response, and
 ``GET /api/v1/auth/csrf`` returns the token for clients that need it first.
+A guest's very first ``GET /api/v1/auth/me`` therefore already carries the
+cookie, so login and registration work. Login and logout rotate the token.
 """
 
 import re
@@ -42,7 +44,7 @@ def _valid(token: str | None) -> bool:
 def origin_allowed(origin: str, host: str | None, settings: Settings) -> bool:
     if origin == "null":
         return False
-    if origin.rstrip("/") in {o.rstrip("/") for o in settings.allowed_origins}:
+    if origin.rstrip("/") in settings.effective_allowed_origins:
         return True
     parts = urlsplit(origin)
     return bool(host) and parts.scheme in {"http", "https"} and parts.netloc == host
@@ -69,7 +71,11 @@ class CSRFMiddleware(BaseHTTPMiddleware):
                 return self._reject(CSRF_FAILED, token, has_cookie)
 
         response = await call_next(request)
-        if not has_cookie:
+        rotated = any(
+            value.startswith(f"{s.csrf_cookie_name}=")
+            for value in response.headers.getlist("set-cookie")
+        )
+        if not has_cookie and not rotated:
             self._set_cookie(response, token)
         return response
 
@@ -80,11 +86,22 @@ class CSRFMiddleware(BaseHTTPMiddleware):
         return response
 
     def _set_cookie(self, response: Response, token: str) -> None:
-        response.set_cookie(
-            key=self.settings.csrf_cookie_name,
-            value=token,
-            path="/",
-            httponly=False,  # the frontend must read it to echo it in the header
-            secure=self.settings.cookie_secure,
-            samesite="lax",
-        )
+        set_csrf_cookie(response, self.settings, token)
+
+
+def set_csrf_cookie(response: Response, settings: Settings, token: str) -> None:
+    response.set_cookie(
+        key=settings.csrf_cookie_name,
+        value=token,
+        path="/",
+        httponly=False,  # the frontend must read it to echo it in the header
+        secure=settings.cookie_secure,
+        samesite="lax",
+    )
+
+
+def rotate_csrf_token(response: Response, settings: Settings) -> str:
+    """New token after login/logout, so a token seen before is useless afterwards."""
+    token = new_csrf_token()
+    set_csrf_cookie(response, settings, token)
+    return token

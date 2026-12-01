@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 
 from app.core.config import Settings
+from app.core.csrf import rotate_csrf_token
 from app.core.deps import CurrentUser, get_auth_service, get_settings_dep, session_token
 from app.core.rate_limit import LoginRateLimiter
 from app.schemas.auth import LoginRequest, RegisterRequest, UserMe, UserPublic
@@ -102,6 +103,7 @@ def login(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS) from None
     limiter.record_success(body.email)
     _set_session_cookie(response, settings, session.token, session.expires_at)
+    rotate_csrf_token(response, settings)
     return UserPublic.model_validate(user, from_attributes=True)
 
 
@@ -114,6 +116,7 @@ def logout(auth: AuthDep, settings: SettingsDep, token: TokenDep) -> Response:
     auth.logout(token)
     response = Response(status_code=status.HTTP_204_NO_CONTENT)
     _clear_session_cookie(response, settings)
+    rotate_csrf_token(response, settings)
     return response
 
 
