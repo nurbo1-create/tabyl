@@ -20,6 +20,13 @@ Local Compose smoke used branch chore/ops-01-compose-ci at db9a967 plus the SQLi
 
 Run against an isolated environment using a known commit. Record result and link logs or PR run for each item.
 
+Update, 2026-12-01: PR #29 commit `8bfb885` passed the Playwright smoke test locally
+on Windows Docker Desktop with SQLite: a synthetic user created an item, the backend
+container was restarted, and the item and authenticated session remained usable.
+The test then marked the item returned and verified its catalog visibility. This
+does not cover all cases in the matrix below. The previous browser 403 was reproduced
+against a stale frontend; a fresh frontend completed registration successfully.
+
 | Area | Procedure and expected result | Status |
 | --- | --- | --- |
 | Startup | Follow README on a clean environment; frontend, backend health and dependencies start. | NOT RUN on a clean machine |
@@ -29,7 +36,7 @@ Run against an isolated environment using a known commit. Record result and link
 | Search and filters | Search and filter by type/category/city; check empty results and pagination. | NOT RUN |
 | Access control | Unauthenticated and non-owner requests cannot create or change another user's listing. | NOT RUN |
 | Return | Owner marks listing returned; it disappears from active catalog; repeated action is safe. | NOT RUN |
-| SQLite persistence | After DB-04 API integration, create user and listing, restart backend and verify both persist using the same volume. | PR #27 integrated; persistence check pending |
+| SQLite persistence | After DB-04 API integration, create user and listing, restart backend and verify both persist using the same volume. | PASS locally on PR #29 commit 8bfb885; see update above |
 | Languages and mobile | Verify KK/RU switch, forms, navigation and readable layout on mobile and desktop. | NOT RUN |
 | Security scans | Run agreed free dependency scan for frontend and backend and review image findings. Record tool, time and findings. | PARTIAL: dependency audits passed; image scan found HIGH findings requiring review, see `docs/security-check.md` and PR #29. |
 | CI | Open PR; verify all required jobs finish successfully for its latest head. | Per-PR; see Actions |
