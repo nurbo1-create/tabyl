@@ -62,6 +62,19 @@ export const kk = {
   'details.noPhoto': 'Фото жоқ',
   'details.notFound': 'Хабарландыру табылмады',
   'details.notFoundLead': 'Ол жабылған немесе жойылған болуы мүмкін.',
+  'filters.label': 'Хабарландыруларды сүзу',
+  'filters.search': 'Іздеу',
+  'filters.searchPlaceholder': 'Мысалы: кілт',
+  'filters.submit': 'Табу',
+  'filters.type': 'Түрі',
+  'filters.anyType': 'Барлығы',
+  'filters.category': 'Санат',
+  'filters.anyCategory': 'Барлық санаттар',
+  'filters.city': 'Қала',
+  'filters.cityPlaceholder': 'Барлық қалалар',
+  'filters.reset': 'Сүзгілерді тазалау',
+  'filters.noResults': 'Осы сүзгілер бойынша ештеңе табылмады.',
+  'filters.noResultsHint': 'Басқа сөзбен іздеп көріңіз немесе сүзгілерді тазалаңыз.',
 } as const
 
 export type MessageKey = keyof typeof kk

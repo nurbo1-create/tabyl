@@ -1,6 +1,9 @@
 import type { CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useApi } from '../api/ApiProvider'
+import { FilterBar } from '../features/listings/FilterBar'
+import { filtersKey, filtersToSearch, hasFilters, readFilters } from '../features/listings/filters'
+import type { ListingFilters } from '../features/listings/filters'
 import { EmptyState, ErrorState, LoadingGrid } from '../components/States'
 import { PageHeader } from '../components/PageHeader'
 import { Pagination } from '../components/Pagination'
@@ -20,22 +23,39 @@ function readPage(search: URLSearchParams) {
 export function CatalogPage() {
   const { t } = useI18n()
   const { listings } = useApi()
-  const [search] = useSearchParams()
+  const [search, setSearch] = useSearchParams()
   const page = readPage(search)
+  const filters = readFilters(search)
+  const filtered = hasFilters(filters)
 
-  const { state, retry } = useAsync(`catalog:${page}`, (signal) =>
-    listings.list({ page, page_size: CATALOG_PAGE_SIZE }, signal),
+  const { state, retry } = useAsync(`catalog:${filtersKey(filters)}:${page}`, (signal) =>
+    listings.list({ ...filters, page, page_size: CATALOG_PAGE_SIZE }, signal),
   )
+
+  const applyFilters = (next: ListingFilters) => setSearch(filtersToSearch(next))
 
   return (
     <>
       <PageHeader title={t('catalog.title')} lead={t('catalog.lead')} />
+      <FilterBar value={filters} onChange={applyFilters} />
 
       {state.status === 'loading' ? <LoadingGrid /> : null}
 
       {state.status === 'error' ? <ErrorState error={state.error} onRetry={retry} /> : null}
 
-      {state.status === 'success' && state.data.items.length === 0 ? (
+      {state.status === 'success' && state.data.items.length === 0 && filtered ? (
+        <EmptyState
+          action={
+            <button type="button" className={emptyStyles.action} onClick={() => applyFilters({})}>
+              {t('filters.reset')}
+            </button>
+          }
+        >
+          <strong>{t('filters.noResults')}</strong> {t('filters.noResultsHint')}
+        </EmptyState>
+      ) : null}
+
+      {state.status === 'success' && state.data.items.length === 0 && !filtered ? (
         <EmptyState
           action={
             <Link to="/listings/new" className={emptyStyles.action}>

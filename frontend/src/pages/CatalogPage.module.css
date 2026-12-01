@@ -9,6 +9,11 @@
   font-size: var(--text-sm);
   font-weight: 600;
   text-decoration: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .action:hover {
