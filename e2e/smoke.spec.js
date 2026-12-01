@@ -1,0 +1,31 @@
+const { test, expect } = require('@playwright/test')
+
+test('registration, listing, search and return using the real API', async ({ page }) => {
+  const unique = `${Date.now()}${Math.floor(Math.random() * 100000)}`
+  const title = `Test item ${unique}`
+  await page.goto('/register')
+  await page.locator('#register-display-name').fill('Test Student')
+  await page.locator('#register-email').fill(`e2e-${unique}@example.com`)
+  await page.locator('#register-password').fill('ExamplePassword123!')
+  await page.locator('form button[type=submit]').click()
+  await expect(page.getByText('Сіз: Test Student')).toBeVisible()
+
+  await page.goto('/listings/new')
+  await page.locator('#listing-title').fill(title)
+  await page.locator('#listing-category').selectOption('DOCUMENTS')
+  await page.locator('#listing-description').fill('A synthetic description for the test item.')
+  await page.locator('#listing-city').fill('Astana')
+  await page.locator('form button[type=submit]').click()
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
+
+  await page.goto(`/?q=${encodeURIComponent(title)}`)
+  await expect(page.getByRole('link', { name: title })).toBeVisible()
+  await page.goto('/my-listings')
+  await page.getByRole('button', { name: `Қайтарылды деп белгілеу: ${title}` }).click()
+  await page.getByRole('button', { name: 'Иә, қайтарылды' }).click()
+  await expect(page.getByRole('status')).toContainText(title)
+  await page.goto(`/?q=${encodeURIComponent(title)}`)
+  await expect(page.getByRole('link', { name: title })).toHaveCount(0)
+  await page.goto('/my-listings')
+  await expect(page.getByRole('link', { name: title })).toBeVisible()
+})

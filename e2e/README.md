@@ -1,0 +1,16 @@
+# Browser smoke test
+
+This test uses the real frontend and API with synthetic data. Run it only
+against a disposable local or test instance: it creates a user and listing.
+It does not prove database persistence; the current API uses in-memory storage.
+
+Start the application with `docker compose up --build -d` from the repository
+root. Then, in this directory, run `npm ci`, `npx playwright install chromium`
+and `npm test`. The default address is `http://localhost:5173`; override it
+with `TABYL_E2E_URL` for a separate test instance. The CI workflow starts and
+removes its own isolated Compose environment.
+
+The smoke scenario covers registration and login, listing creation, searching,
+marking the listing as returned, and confirming it disappears from the public
+catalog while remaining in the author's list. The full demo scenario and its
+additional checks are documented in `docs/demo.md`.

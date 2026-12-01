@@ -9,7 +9,7 @@ WORKDIR /app
 
 COPY pyproject.toml ./
 COPY app ./app
-RUN pip install .
+RUN python -m pip install --upgrade pip && python -m pip install .
 
 RUN useradd --create-home --uid 10001 tabyl \
     && mkdir -p /app/media /app/data && chown tabyl:tabyl /app/media /app/data
