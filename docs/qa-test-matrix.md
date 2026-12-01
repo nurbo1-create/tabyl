@@ -12,7 +12,7 @@ Local Compose smoke used branch chore/ops-01-compose-ci at db9a967 plus the SQLi
 | Compose configuration and startup | PASS | Local Windows Docker Desktop: Compose config validated; backend healthy and frontend returned HTTP 200. |
 | SQLite volume write and restart | PASS | A separate synthetic SQLite file was written as the backend container user and read after backend restart. This does not verify application persistence. |
 | Frontend dependency audit | PASS | npm audit --audit-level=high in the local frontend container reported 0 vulnerabilities on 2026-12-01. This is not a backend, container-image, or complete security audit. |
-| Registration via API proxy | PASS | Synthetic registration via localhost:5173 with a CSRF cookie/header and local Origin returned HTTP 201. |
+| Registration via API proxy | PASS | Using synthetic data through localhost:5173, registration returned 201, login 200, listing creation 201, search found the listing, marking returned returned 200 and removed it from active search, logout returned 204, and protected access then returned 401. CSRF cookie/header and local Origin were used. This checks the API with in-memory storage, not the browser workflow or SQLite persistence. |
 | Registration via in-app browser | INVESTIGATE | Registration returned 403. A separate local HTTP request with CSRF returned 201; cause and behaviour in a normal browser remain unconfirmed. Do not treat this as a full application pass. |
 | End-to-end scenario with SQLite | NOT RUN | DB-04 repositories and API integration were not in the tested build. A successful volume test is not an end-to-end persistence test. |
 
