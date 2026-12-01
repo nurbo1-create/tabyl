@@ -52,7 +52,14 @@ export function Layout() {
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <Link to="/" className={styles.brand}>
-            <span className={styles.brandMark} aria-hidden="true" />
+            {/* Same loupe as public/favicon.svg, so the header and the tab icon match. */}
+            <svg className={styles.brandMark} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+              <rect width="32" height="32" rx="7" className={styles.brandMarkBg} />
+              <g className={styles.brandMarkFg} fill="none" strokeWidth="2.6" strokeLinecap="round">
+                <circle cx="14" cy="14" r="6.5" />
+                <path d="M19 19l5.5 5.5" />
+              </g>
+            </svg>
             <span className={styles.brandName}>{t('app.name')}</span>
           </Link>
 
