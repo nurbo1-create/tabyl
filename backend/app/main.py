@@ -1,0 +1,34 @@
+"""FastAPI entrypoint.
+
+Run locally:  uvicorn app.main:app --reload --port 8000
+"""
+
+from fastapi import FastAPI
+
+from app import __version__
+from app.core.config import Settings, get_settings
+from app.core.errors import register_error_handlers
+from app.routers import health
+from app.routers.api import api_router
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    docs = settings.docs_enabled
+
+    app = FastAPI(
+        title=settings.app_name,
+        version=__version__,
+        description="Tabyl — lost and found items. API contract v0.1 (master plan, section 5).",
+        docs_url="/docs" if docs else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if docs else None,
+    )
+
+    register_error_handlers(app)
+    app.include_router(health.router)
+    app.include_router(api_router, prefix=settings.api_prefix)
+    return app
+
+
+app = create_app()
