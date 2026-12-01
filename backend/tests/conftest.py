@@ -1,21 +1,12 @@
-import os
 import shutil
-import subprocess
-import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
-# Ad-hoc Settings(...) in tests default to the in-memory store; the `store`
-# fixture below decides explicitly for the shared `app` fixture.
-os.environ.setdefault("TABYL_STORAGE", "memory")
-
-BACKEND_DIR = Path(__file__).resolve().parents[1]
-from fastapi.testclient import TestClient  # noqa: E402 (env must be set first)
-
-from app.core.config import Settings  # noqa: E402
-from app.main import create_app  # noqa: E402
+from app.core.config import Settings
+from app.main import create_app
 
 
 class FakeClock:
@@ -45,20 +36,23 @@ def clock() -> FakeClock:
 @pytest.fixture(scope="session")
 def migrated_sqlite_template(tmp_path_factory) -> Path:
     """One SQLite file migrated with Нурбек's Alembic revision; copied for each test."""
+    from alembic.config import Config
+
+    from alembic import command
+
     path = tmp_path_factory.mktemp("db") / "template.sqlite3"
-    subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", "head"],
-        cwd=BACKEND_DIR,
-        env={**os.environ, "TABYL_DATABASE_URL": f"sqlite:///{path}"},
-        check=True,
-        capture_output=True,
-    )
+    patch = pytest.MonkeyPatch()
+    patch.setenv("TABYL_DATABASE_URL", f"sqlite:///{path.as_posix()}")
+    try:
+        command.upgrade(Config(str(Path(__file__).resolve().parents[1] / "alembic.ini")), "head")
+    finally:
+        patch.undo()
     return path
 
 
 @pytest.fixture(params=["memory", "sqlite"])
 def store(request, tmp_path):
-    """Every API test runs twice: on the in-memory test double and on real SQLite."""
+    """Every API test runs twice: on the in-memory test double and on real SQLite (DB-04)."""
     if request.param == "memory":
         from app.services.storage import InMemoryStore
 
@@ -67,7 +61,7 @@ def store(request, tmp_path):
 
     db = tmp_path / "tabyl.sqlite3"
     shutil.copy(request.getfixturevalue("migrated_sqlite_template"), db)
-    return create_sqlite_store(f"sqlite:///{db}")
+    return create_sqlite_store(f"sqlite:///{db.as_posix()}")
 
 
 @pytest.fixture

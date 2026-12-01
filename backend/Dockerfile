@@ -9,16 +9,14 @@ WORKDIR /app
 
 COPY pyproject.toml ./
 COPY app ./app
+RUN pip install .
 COPY alembic.ini ./
 COPY alembic ./alembic
-RUN pip install .
 
 RUN useradd --create-home --uid 10001 tabyl \
     && mkdir -p /app/media /app/data && chown tabyl:tabyl /app/media /app/data
-# Mount Docker volumes on both folders in Compose (OPS-01):
-#   /app/media — listing photos (BE-07), /app/data — SQLite database file (DB-04).
+# Listing photos (BE-07). Mount a Docker volume here in Compose (OPS-01).
 ENV TABYL_MEDIA_DIR=/app/media \
-    TABYL_STORAGE=sqlite \
     TABYL_DATABASE_URL=sqlite:////app/data/tabyl.sqlite3
 USER tabyl
 
@@ -26,5 +24,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
 
-# Apply migrations (master plan 6.2), then start the API.
 CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]

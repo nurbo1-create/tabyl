@@ -13,7 +13,7 @@ python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 
-alembic upgrade head                        # create/update the SQLite database (tabyl.sqlite3)
+alembic upgrade head
 uvicorn app.main:app --reload --port 8000   # API on http://localhost:8000
 pytest                                       # API tests
 ruff check .                                 # lint
@@ -70,6 +70,7 @@ Read from environment variables with the `TABYL_` prefix (or a local `.env`, whi
 | `TABYL_ALLOWED_ORIGINS` | `[]` | Extra origins allowed for state-changing requests (JSON list); same origin always allowed; never `*` |
 | `TABYL_LOGIN_MAX_FAILURES` / `_PER_IP` / `TABYL_LOGIN_WINDOW_MINUTES` | `5` / `20` / `15` | Login rate limit |
 | `TABYL_MEDIA_DIR` | `media` | Folder for listing photos (`/app/media` in the Docker image) |
+| `TABYL_DATABASE_URL` | `sqlite:///./tabyl.sqlite3` | SQLite database URL (`sqlite:////app/data/tabyl.sqlite3` in the Docker image) |
 | `TABYL_MAX_PHOTO_BYTES` | `5242880` | Photo size limit (5 MiB) |
 
 ## Auth and sessions
@@ -93,27 +94,14 @@ Read from environment variables with the `TABYL_` prefix (or a local `.env`, whi
 
 ## Storage
 
-By default the API stores everything in **SQLite** through Нурбек's repositories
-(`app/db`, DB-04) — data survives restarts. Apply migrations first (`alembic upgrade head`);
-if the tables are missing the API refuses to start with that hint instead of answering 500.
+The API persists users, sessions, and listings in SQLite. The Docker image runs
+`alembic upgrade head` before starting Uvicorn. Local runs can apply it from
+`backend/`. Tests using `TABYL_ENV=test` default to `InMemoryStore`.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `TABYL_STORAGE` | `sqlite` | `sqlite` or `memory` (in-process test double, lost on restart) |
-| `TABYL_DATABASE_URL` | `sqlite:///./tabyl.sqlite3` | same default as `alembic/env.py`; Docker uses `/app/data/tabyl.sqlite3` |
+## Storage checks
 
-The Docker image runs `alembic upgrade head` before `uvicorn`. Mount volumes on `/app/data`
-(database) and `/app/media` (photos).
-
-Tests run every API test **twice** — on the in-memory store and on a real migrated SQLite file —
-and `tests/test_sqlite_integration.py` checks that a user, session and listing survive a restart.
-
-## In-memory store (TEST DOUBLE)
-
-With `TABYL_STORAGE=memory` users, sessions and listings live in
-`app/services/storage.py::InMemoryStore` — in process memory, **lost on restart**. Services depend
-only on the `UserRepository` / `SessionRepository` / `ListingRepository` protocols, whose fields follow master plan 6.1,
-so the database implementation plugs in without changing routers.
+Tests run every API test **twice** — on the in-memory store and on a real migrated SQLite file. If the
+tables are missing, the API refuses to start with `Run alembic upgrade head` instead of answering 500.
 
 ## Error format
 
