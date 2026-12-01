@@ -4,13 +4,17 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0001_initial_schema"
+revision = "0001_sqlite_schema"
 down_revision = None
 branch_labels = None
 depends_on = None
 
-listing_type = sa.Enum("LOST", "FOUND", name="listing_type")
-listing_status = sa.Enum("ACTIVE", "RETURNED", name="listing_status")
+listing_type = sa.Enum(
+    "LOST", "FOUND", name="listing_type", native_enum=False, create_constraint=True
+)
+listing_status = sa.Enum(
+    "ACTIVE", "RETURNED", name="listing_status", native_enum=False, create_constraint=True
+)
 listing_category = sa.Enum(
     "DOCUMENTS",
     "ELECTRONICS",
@@ -20,8 +24,17 @@ listing_category = sa.Enum(
     "ACCESSORIES",
     "OTHER",
     name="listing_category",
+    native_enum=False,
+    create_constraint=True,
 )
-contact_method = sa.Enum("PHONE", "EMAIL", "TELEGRAM", name="listing_contact_method")
+contact_method = sa.Enum(
+    "PHONE",
+    "EMAIL",
+    "TELEGRAM",
+    name="listing_contact_method",
+    native_enum=False,
+    create_constraint=True,
+)
 
 
 def upgrade() -> None:
@@ -41,7 +54,10 @@ def upgrade() -> None:
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("revoked_at", sa.DateTime(timezone=True)),
-        sa.CheckConstraint("token_hash ~ '^[0-9a-f]{64}$'", name="ck_sessions_token_hash_sha256"),
+        sa.CheckConstraint(
+            "length(token_hash) = 64 AND token_hash NOT GLOB '*[^0-9a-f]*'",
+            name="ck_sessions_token_hash_sha256",
+        ),
     )
     op.create_table(
         "listings",
@@ -72,5 +88,3 @@ def downgrade() -> None:
     op.drop_table("listings")
     op.drop_table("sessions")
     op.drop_table("users")
-    for enum_type in (contact_method, listing_category, listing_status, listing_type):
-        enum_type.drop(op.get_bind(), checkfirst=False)
