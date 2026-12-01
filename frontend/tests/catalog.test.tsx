@@ -4,16 +4,16 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../src/api/errors'
 import type { ListingsApi } from '../src/api/listings'
 import { MOCK_LISTINGS } from '../src/api/mockListings'
-import { renderApp } from './renderApp'
+import { fakeListingsApi, renderApp } from './renderApp'
 
 const activeCount = MOCK_LISTINGS.filter((item) => item.status === 'ACTIVE').length
 
 function stubApi(overrides: Partial<ListingsApi>): ListingsApi {
-  return {
+  return fakeListingsApi({
     list: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, page_size: 12 }),
     get: vi.fn().mockRejectedValue(new ApiError(404, null)),
     ...overrides,
-  }
+  })
 }
 
 describe('catalog', () => {

@@ -6,6 +6,7 @@
  */
 import { ApiError } from './errors'
 import type { ListingsApi } from './listings'
+import { PHOTO_MAX_BYTES, PHOTO_TYPES } from './types'
 import type { Category, ContactMethod, ListingDetails, ListingType } from './types'
 
 type Seed = [
@@ -85,9 +86,11 @@ const wait = (ms: number, signal?: AbortSignal) =>
   })
 
 export function createMockListingsApi(
-  data: ListingDetails[] = MOCK_LISTINGS,
+  seed: ListingDetails[] = MOCK_LISTINGS,
   latencyMs = 250,
 ): ListingsApi {
+  // Each api instance keeps its own copy, so created listings live only in this tab.
+  const data = seed.map((item) => ({ ...item }))
   return {
     async list(query, signal) {
       await wait(latencyMs, signal)
@@ -128,6 +131,42 @@ export function createMockListingsApi(
       await wait(latencyMs, signal)
       const item = data.find((listing) => listing.id === id && listing.status === 'ACTIVE')
       if (!item) throw new ApiError(404, 'Listing not found')
+      return { ...item }
+    },
+
+    async create(input) {
+      await wait(latencyMs)
+      const now = new Date().toISOString()
+      const listing: ListingDetails = {
+        id: crypto.randomUUID(),
+        type: input.type,
+        title: input.title,
+        category: input.category,
+        description: input.description,
+        city: input.city,
+        approximate_location: input.approximate_location ?? null,
+        event_date: input.event_date ?? null,
+        contact_method: input.contact_consent ? (input.contact_method ?? null) : null,
+        contact_value: input.contact_consent ? (input.contact_value ?? null) : null,
+        status: 'ACTIVE',
+        photo_url: null,
+        created_at: now,
+        updated_at: now,
+      }
+      data.unshift(listing)
+      return { ...listing }
+    },
+
+    async uploadPhoto(id, file) {
+      await wait(latencyMs)
+      const item = data.find((listing) => listing.id === id)
+      if (!item) throw new ApiError(404, 'Listing not found')
+      if (file.size > PHOTO_MAX_BYTES) throw new ApiError(413, 'Image is larger than 5 MiB')
+      if (!(PHOTO_TYPES as readonly string[]).includes(file.type)) {
+        throw new ApiError(415, 'Unsupported image type')
+      }
+      item.photo_url = URL.createObjectURL(file)
+      item.updated_at = new Date().toISOString()
       return { ...item }
     },
   }

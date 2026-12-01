@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ListingsApi } from '../src/api/listings'
 import { MOCK_LISTINGS } from '../src/api/mockListings'
 import { filtersToSearch, readFilters } from '../src/features/listings/filters'
-import { renderApp } from './renderApp'
+import { fakeListingsApi, renderApp } from './renderApp'
 
 const active = MOCK_LISTINGS.filter((item) => item.status === 'ACTIVE')
 
@@ -64,7 +64,7 @@ describe('catalog filters', () => {
 
   it('sends only valid filters to the API', async () => {
     const list = vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, page_size: 12 })
-    const listings: ListingsApi = { list, get: vi.fn() }
+    const listings: ListingsApi = fakeListingsApi({ list })
     renderApp('/?type=STOLEN&category=CARS&city=%20Астана%20&q=', 'ru', { listings })
     await screen.findByText('По этим фильтрам ничего не найдено.')
     expect(list).toHaveBeenCalledWith({ city: 'Астана', page: 1, page_size: 12 }, expect.any(AbortSignal))

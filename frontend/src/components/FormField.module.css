@@ -1,0 +1,57 @@
+.field {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.label {
+  color: var(--color-text-strong);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.optional {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.error {
+  color: var(--color-lost-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* Shared control look for inputs, selects and textareas inside a field. */
+.field :is(input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: var(--text-base);
+  transition: border-color 150ms var(--ease-out);
+}
+
+.field textarea {
+  min-height: 8rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.field[data-invalid='true'] :is(input, select, textarea) {
+  border-color: var(--color-lost-text);
+}
+
+.field :is(input:not([type='checkbox'], [type='radio'], [type='file']), select) {
+  height: 2.75rem;
+  padding-block: 0;
+}

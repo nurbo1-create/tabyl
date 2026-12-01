@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react'
+import { vi } from 'vitest'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { ApiProvider } from '../src/api/ApiProvider'
 import type { Api } from '../src/api/ApiProvider'
@@ -26,4 +27,16 @@ export function renderApp(
     </ApiProvider>,
   )
   return { router, api, ...result }
+}
+
+/** A ListingsApi whose methods all fail unless overridden. */
+export function fakeListingsApi(overrides: Partial<ListingsApi> = {}): ListingsApi {
+  const unexpected = (name: string) => vi.fn().mockRejectedValue(new Error(`${name} not stubbed`))
+  return {
+    list: unexpected('list'),
+    get: unexpected('get'),
+    create: unexpected('create'),
+    uploadPhoto: unexpected('uploadPhoto'),
+    ...overrides,
+  }
 }
