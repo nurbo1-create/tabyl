@@ -78,7 +78,10 @@ def test_user_email_uniqueness_and_utc_round_trip(migrated_db):
     _, url, _ = migrated_db
     store = create_sqlite_store(url)
     user = UserRecord(
-        uuid4(), " USER@Example.com ", "synthetic-hash", "Test",
+        uuid4(),
+        " USER@Example.com ",
+        "synthetic-hash",
+        "Test",
         NOW.astimezone(timezone(timedelta(hours=5))),
     )
     store.add_user(user)
