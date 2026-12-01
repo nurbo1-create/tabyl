@@ -11,7 +11,8 @@ from fastapi import FastAPI
 from app import __version__
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
-from app.routers import health
+from app.media.storage import MediaStorage
+from app.routers import health, media
 from app.routers.api import api_router
 from app.services.auth_service import AuthService, utc_now
 from app.services.listings_service import ListingsService
@@ -45,9 +46,11 @@ def create_app(
         clock=clock,
     )
     app.state.listings_service = ListingsService(listings=store, clock=clock)
+    app.state.media_storage = MediaStorage(settings.media_dir)
 
     register_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(media.router)
     app.include_router(api_router, prefix=settings.api_prefix)
     return app
 

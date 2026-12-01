@@ -11,7 +11,10 @@ COPY pyproject.toml ./
 COPY app ./app
 RUN pip install .
 
-RUN useradd --create-home --uid 10001 tabyl
+RUN useradd --create-home --uid 10001 tabyl \
+    && mkdir -p /app/media && chown tabyl:tabyl /app/media
+# Listing photos (BE-07). Mount a Docker volume here in Compose (OPS-01).
+ENV TABYL_MEDIA_DIR=/app/media
 USER tabyl
 
 EXPOSE 8000

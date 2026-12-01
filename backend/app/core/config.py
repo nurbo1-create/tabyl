@@ -5,6 +5,7 @@ added later (session secret, database URL) must come from the environment.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,6 +21,10 @@ class Settings(BaseSettings):
     # Session cookie (master plan 5.1, 6.1): opaque token, HttpOnly, SameSite=Lax.
     session_cookie_name: str = "tabyl_session"
     session_ttl_days: int = 7
+
+    # Listing photos (master plan 6.3): local directory / Docker volume, demo only.
+    media_dir: Path = Path("media")
+    max_photo_bytes: int = 5 * 1024 * 1024  # 5 MiB (contract 5.3)
 
     @property
     def cookie_secure(self) -> bool:

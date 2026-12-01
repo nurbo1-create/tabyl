@@ -21,8 +21,9 @@ class FakeClock:
 
 
 @pytest.fixture
-def settings() -> Settings:
-    return Settings(env="test")
+def settings(tmp_path) -> Settings:
+    # Photos go to a per-test temp directory, never into the repository.
+    return Settings(env="test", media_dir=tmp_path / "media")
 
 
 @pytest.fixture
