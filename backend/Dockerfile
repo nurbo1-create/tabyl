@@ -12,7 +12,7 @@ COPY app ./app
 RUN pip install .
 
 RUN useradd --create-home --uid 10001 tabyl \
-    && mkdir -p /app/media && chown tabyl:tabyl /app/media
+    && mkdir -p /app/media /app/data && chown tabyl:tabyl /app/media /app/data
 # Listing photos (BE-07). Mount a Docker volume here in Compose (OPS-01).
 ENV TABYL_MEDIA_DIR=/app/media
 USER tabyl
