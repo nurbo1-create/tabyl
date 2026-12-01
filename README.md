@@ -22,9 +22,7 @@ Windows PowerShell:
 Copy-Item .env.example .env
 ```
 
-2. В `.env` замените `change-me-local-only` на локальный тестовый пароль.
-
-3. Запустите:
+2. Запустите:
 
 ```bash
 docker compose up --build
@@ -49,11 +47,11 @@ docker compose down
 docker compose down -v
 ```
 
-> `down -v` удаляет локальную PostgreSQL БД и тестовые фото.
+> `down -v` удаляет тестовые фото.
 
 ## Текущее состояние БД
 
-PostgreSQL и первая Alembic-миграция уже есть в `main`. DB-04 (реальное подключение backend repositories к PostgreSQL) ещё не завершён, поэтому backend может временно продолжать использовать in-memory storage. `TABYL_DATABASE_URL` уже предусмотрен для Alembic и будущей интеграции.
+База — SQLite (решение команды, PR #16): один файл `backend/tabyl.sqlite3`, отдельный сервер БД не нужен. Схема создаётся командой `alembic upgrade head` из папки `backend/`. DB-04 (подключение API к SQLite) ещё не завершён, поэтому backend пока хранит данные в памяти. Когда DB-04 будет готов, в Compose нужно добавить volume для файла базы.
 
 ## Проверки без Docker
 
