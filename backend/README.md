@@ -22,7 +22,11 @@ With the backend on port 8000, `npm run dev` in `frontend/` proxies `/api` and `
 | `GET /health` | Liveness check, `{"status": "ok", "version": "0.1.0"}`, outside `/api/v1` |
 | `/docs` | Swagger UI, the live API contract (hidden when `TABYL_ENV=production`) |
 | `/openapi.json` | OpenAPI schema |
-| `/api/v1/...` | API endpoints (auth and listings arrive with BE-02..BE-07) |
+| `POST /api/v1/auth/register` | `{display_name, email, password}` → `201` public User (does not sign in) |
+| `POST /api/v1/auth/login` | `{email, password}` → `200` public User + HttpOnly session cookie |
+| `POST /api/v1/auth/logout` | `204`, session revoked on the server |
+| `GET /api/v1/auth/me` | `200` User with own `email`, or `401` |
+| `/api/v1/listings...` | arrive with BE-04..BE-07 |
 
 ## Settings
 
@@ -30,7 +34,24 @@ Read from environment variables with the `TABYL_` prefix (or a local `.env`, whi
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TABYL_ENV` | `development` | `development`, `test` or `production`; production hides `/docs` |
+| `TABYL_ENV` | `development` | `development`, `test` or `production`; production hides `/docs`; the session cookie is `Secure` everywhere except `development` |
+| `TABYL_SESSION_TTL_DAYS` | `7` | Session lifetime |
+
+## Auth and sessions
+
+- Passwords: Argon2 hashes only (`argon2-cffi`).
+- Session: random opaque token in the `tabyl_session` cookie (`HttpOnly`, `SameSite=Lax`, `Path=/`,
+  `Secure` outside development, 7 days). Storage keeps only its SHA-256 hash.
+- Logout revokes the session on the server, so an old cookie stops working.
+- Wrong password and unknown email return the same `401 Invalid email or password`.
+- CSRF/Origin check and login rate limit: **BE-03** (not yet).
+
+## Temporary storage (TEST DOUBLE)
+
+Until Нурбек's PostgreSQL models and repositories land (DB-02..DB-04), users and sessions live in
+`app/services/storage.py::InMemoryStore` — in process memory, **lost on restart**. Services depend
+only on the `UserRepository` / `SessionRepository` protocols, whose fields follow master plan 6.1,
+so the database implementation plugs in without changing routers.
 
 ## Error format
 
@@ -43,10 +64,10 @@ a plain `500 {"detail": "Internal server error"}` without a stack trace.
 ```text
 app/
   main.py      create_app(): routers, error handlers, docs
-  core/        settings, error handling (auth helpers come with BE-02/03)
+  core/        settings, error handling, auth.py (Argon2, session tokens), deps.py
   routers/     health.py (/health), api.py (/api/v1 root router)
   schemas/     Pydantic request/response models — agreed with Нурбек
-  services/    business logic
+  services/    business logic: auth_service.py, storage.py (protocols + TEST DOUBLE)
   media/       image validation and storage (BE-07)
 tests/         pytest + httpx (FastAPI TestClient)
 ```

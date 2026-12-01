@@ -3,6 +3,9 @@
 Run locally:  uvicorn app.main:app --reload --port 8000
 """
 
+from collections.abc import Callable
+from datetime import datetime, timedelta
+
 from fastapi import FastAPI
 
 from app import __version__
@@ -10,9 +13,15 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.routers import health
 from app.routers.api import api_router
+from app.services.auth_service import AuthService, utc_now
+from app.services.storage import InMemoryStore
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    store: InMemoryStore | None = None,
+    clock: Callable[[], datetime] = utc_now,
+) -> FastAPI:
     settings = settings or get_settings()
     docs = settings.docs_enabled
 
@@ -23,6 +32,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url="/docs" if docs else None,
         redoc_url=None,
         openapi_url="/openapi.json" if docs else None,
+    )
+
+    # TEST DOUBLE storage until Нурбек's PostgreSQL repositories land (DB-04).
+    store = store or InMemoryStore()
+    app.state.settings = settings
+    app.state.auth_service = AuthService(
+        users=store,
+        sessions=store,
+        session_ttl=timedelta(days=settings.session_ttl_days),
+        clock=clock,
     )
 
     register_error_handlers(app)
