@@ -70,12 +70,18 @@
 }
 
 .brandMark {
+  display: block;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: 6px;
-  background:
-    radial-gradient(circle at 44% 44%, transparent 0 34%, var(--color-canvas) 35% 47%, transparent 48%),
-    var(--color-accent);
+  flex-shrink: 0;
+}
+
+.brandMarkBg {
+  fill: var(--color-accent);
+}
+
+.brandMarkFg {
+  stroke: var(--color-canvas);
 }
 
 .menuButton {
