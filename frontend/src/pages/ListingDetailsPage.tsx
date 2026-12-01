@@ -10,6 +10,7 @@ import { StatusBadge, TypeBadge } from '../features/listings/TypeBadge'
 import { useI18n } from '../i18n/useI18n'
 import { formatDate } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 import styles from './ListingDetailsPage.module.css'
 import type { CreatedState } from './NewListingPage'
 
@@ -20,6 +21,10 @@ export function ListingDetailsPage() {
   const { state, retry } = useAsync(`listing:${id}`, (signal) => listings.get(id, signal))
   const navState = useLocation().state as Partial<CreatedState> | null
   const created = navState?.created ? navState : null
+  const notFound = state.status === 'error' && state.error instanceof ApiError && state.error.isNotFound
+  useDocumentTitle(
+    state.status === 'success' ? state.data.title : t(notFound ? 'details.notFound' : 'details.title'),
+  )
 
   return (
     <>

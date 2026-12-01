@@ -6,7 +6,7 @@ GET /listings/{listing_id} (master plan 5.2).
 Photos (BE-07): POST /listings/{id}/photo stores one cleaned image per listing;
 files are served by GET /media/{name} (routers/media.py).
 
-TODO(BE-03): CSRF token + Origin check on POST and PATCH.
+CSRF (BE-03) for POST and PATCH is enforced by core/csrf.py.
 """
 
 from typing import Annotated

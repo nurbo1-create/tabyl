@@ -17,7 +17,6 @@ export const httpListingsApi: ListingsApi = {
     requestJson<Page<ListingSummary>>(`/listings${buildQuery({ ...query })}`, { signal }),
   get: (id, signal) =>
     requestJson<ListingDetails>(`/listings/${encodeURIComponent(id)}`, { signal }),
-  // TODO(BE-03): add the CSRF header once Абыл and Нурбек agree on the mechanism.
   create: (input) =>
     requestJson<ListingDetails>('/listings', {
       method: 'POST',

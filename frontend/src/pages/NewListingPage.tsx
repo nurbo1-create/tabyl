@@ -289,17 +289,25 @@ export function NewListingPage() {
                   <img className={styles.preview} src={previewUrl} alt="" />
                 ) : null}
                 <div className={styles.photoControls}>
-                  <input
-                    ref={fileRef}
-                    id="listing-photo"
-                    name="photo"
-                    type="file"
-                    accept={PHOTO_TYPES.join(',')}
-                    className={styles.file}
-                    aria-invalid={Boolean(errors.photo)}
-                    aria-describedby={ids('photo', true)}
-                    onChange={onPhoto}
-                  />
+                  {/* The native button text follows the browser language ("Choose File"),
+                      so the input is hidden and a translated label acts as the button. */}
+                  <div className={styles.fileRow}>
+                    <input
+                      ref={fileRef}
+                      id="listing-photo"
+                      name="photo"
+                      type="file"
+                      accept={PHOTO_TYPES.join(',')}
+                      className={styles.fileInput}
+                      aria-invalid={Boolean(errors.photo)}
+                      aria-describedby={ids('photo', true)}
+                      onChange={onPhoto}
+                    />
+                    <label htmlFor="listing-photo" className={styles.fileButton} aria-hidden="true">
+                      {t(values.photo ? 'form.photoChange' : 'form.photoChoose')}
+                    </label>
+                    <span className={styles.fileName}>{values.photo ? values.photo.name : t('form.photoNone')}</span>
+                  </div>
                   {values.photo ? (
                     <button type="button" className={styles.linkButton} onClick={removePhoto}>
                       {t('form.photoRemove')}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useApi } from '../api/ApiProvider'
 import { useAuth } from '../features/auth/useAuth'
@@ -32,10 +32,33 @@ export function Layout() {
     }
   }
 
-  // Close the mobile menu after every navigation.
+  const mainRef = useRef<HTMLElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const firstRender = useRef(true)
+
+  // After every navigation: close the mobile menu and move keyboard and
+  // screen reader focus to the new page, like a full page load would.
   useEffect(() => {
     setMenuOpen(false)
+    if (firstRender.current) {
+      firstRender.current = false
+      return
+    }
+    mainRef.current?.focus({ preventScroll: true })
+    window.scrollTo?.(0, 0)
   }, [pathname])
+
+  // Escape closes the open mobile menu and returns focus to its button.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMenuOpen(false)
+      menuButtonRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [menuOpen])
 
   return (
     <div className={styles.shell}>
@@ -64,6 +87,7 @@ export function Layout() {
           </Link>
 
           <button
+            ref={menuButtonRef}
             type="button"
             className={styles.menuButton}
             aria-expanded={menuOpen}
@@ -129,7 +153,7 @@ export function Layout() {
         </p>
       ) : null}
 
-      <main id="main" className={styles.main} tabIndex={-1}>
+      <main ref={mainRef} id="main" className={styles.main} tabIndex={-1}>
         <Outlet />
       </main>
 
