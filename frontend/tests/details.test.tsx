@@ -4,7 +4,7 @@ import { ApiError } from '../src/api/errors'
 import type { ListingsApi } from '../src/api/listings'
 import type { ListingDetails } from '../src/api/types'
 import { contactHref } from '../src/features/listings/contactHref'
-import { renderApp } from './renderApp'
+import { fakeListingsApi, renderApp } from './renderApp'
 
 const base: ListingDetails = {
   id: 'abc',
@@ -24,7 +24,7 @@ const base: ListingDetails = {
 }
 
 function apiReturning(get: ListingsApi['get']): ListingsApi {
-  return { list: vi.fn(), get }
+  return fakeListingsApi({ get })
 }
 
 describe('listing details', () => {

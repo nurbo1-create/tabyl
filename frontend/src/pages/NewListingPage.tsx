@@ -1,13 +1,392 @@
-import { InProgress } from '../components/InProgress'
+import { useEffect, useRef, useState } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useApi } from '../api/ApiProvider'
+import { ApiError } from '../api/errors'
+import { CATEGORIES, CONTACT_METHODS, LISTING_TYPES, PHOTO_TYPES } from '../api/types'
+import { describedBy, FormField } from '../components/FormField'
 import { PageHeader } from '../components/PageHeader'
+import {
+  EMPTY_LISTING_FORM,
+  FIELD_ORDER,
+  toNewListingInput,
+  todayInKazakhstan,
+  validateListingForm,
+  validatePhoto,
+} from '../features/listings/listingForm'
+import type { ListingFormErrors, ListingFormValues } from '../features/listings/listingForm'
 import { useI18n } from '../i18n/useI18n'
+import type { MessageKey } from '../i18n/kk'
+import styles from './NewListingPage.module.css'
+
+export interface CreatedState {
+  created: true
+  photoFailed: boolean
+}
+
+const FIELD_IDS: Partial<Record<keyof ListingFormValues, string>> = {
+  type: 'listing-type-LOST',
+  title: 'listing-title',
+  category: 'listing-category',
+  description: 'listing-description',
+  city: 'listing-city',
+  approximate_location: 'listing-place',
+  event_date: 'listing-date',
+  photo: 'listing-photo',
+  contact_value: 'listing-contact-value',
+}
 
 export function NewListingPage() {
   const { t } = useI18n()
+  const { listings } = useApi()
+  const navigate = useNavigate()
+  const [values, setValues] = useState<ListingFormValues>(EMPTY_LISTING_FORM)
+  const [errors, setErrors] = useState<ListingFormErrors>({})
+  const [submitError, setSubmitError] = useState<MessageKey | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [attempted, setAttempted] = useState(false)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const summaryRef = useRef<HTMLDivElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const today = todayInKazakhstan()
+
+  useEffect(() => {
+    if (!values.photo) {
+      setPreviewUrl(null)
+      return
+    }
+    const url = URL.createObjectURL(values.photo)
+    setPreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [values.photo])
+
+  const set = <K extends keyof ListingFormValues>(key: K, value: ListingFormValues[K]) => {
+    setValues((prev) => ({ ...prev, [key]: value }))
+    // Clear a field's error as soon as the user edits it.
+    setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev))
+  }
+
+  const text =
+    (key: 'title' | 'description' | 'city' | 'approximate_location' | 'event_date' | 'contact_value') =>
+    (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      set(key, event.target.value)
+
+  const onPhoto = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null
+    set('photo', file)
+    const error = validatePhoto(file)
+    if (error) setErrors((prev) => ({ ...prev, photo: error }))
+  }
+
+  const removePhoto = () => {
+    set('photo', null)
+    if (fileRef.current) fileRef.current.value = ''
+  }
+
+  const errorFor = (key: keyof ListingFormValues) => {
+    const code = errors[key]
+    return code ? t(code) : undefined
+  }
+
+  const ids = (key: keyof ListingFormValues, hint = false) => {
+    const id = FIELD_IDS[key] ?? key
+    return describedBy(
+      { id, hintId: hint ? `${id}-hint` : undefined, errorId: `${id}-error` },
+      Boolean(errors[key]),
+    )
+  }
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (submitting) return
+    setSubmitError(null)
+    setAttempted(true)
+
+    const found = validateListingForm(values, today)
+    setErrors(found)
+    if (Object.values(found).some(Boolean)) {
+      requestAnimationFrame(() => summaryRef.current?.focus())
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const listing = await listings.create(toNewListingInput(values))
+      let photoFailed = false
+      if (values.photo) {
+        try {
+          await listings.uploadPhoto(listing.id, values.photo)
+        } catch {
+          photoFailed = true
+        }
+      }
+      const state: CreatedState = { created: true, photoFailed }
+      navigate(`/listings/${listing.id}`, { state })
+    } catch (error) {
+      setSubmitError(
+        error instanceof ApiError && error.status === 401 ? 'form.error.unauthorized' : 'form.error.server',
+      )
+      setSubmitting(false)
+    }
+  }
+
+  const errorList = FIELD_ORDER.filter((key) => errors[key])
+
   return (
     <>
       <PageHeader title={t('newListing.title')} />
-      <InProgress task="FE-05" />
+
+      <form className={styles.form} noValidate onSubmit={submit}>
+        {attempted && errorList.length > 0 ? (
+          <div ref={summaryRef} className={styles.summary} role="alert" tabIndex={-1}>
+            <p>{t('form.errorsSummary')}</p>
+            <ul>
+              {errorList.map((key) => (
+                <li key={key}>
+                  <a href={`#${FIELD_IDS[key] ?? key}`}>{errorFor(key)}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        <fieldset className={styles.typeGroup}>
+          <legend className={styles.legend}>{t('form.type')}</legend>
+          <div className={styles.typeOptions}>
+            {LISTING_TYPES.map((type) => (
+              <label key={type} className={styles.typeOption} data-tone={type === 'LOST' ? 'lost' : 'found'}>
+                <input
+                  id={`listing-type-${type}`}
+                  type="radio"
+                  name="type"
+                  value={type}
+                  checked={values.type === type}
+                  onChange={() => set('type', type)}
+                />
+                <span className={styles.typeTitle}>{t(`type.${type}`)}</span>
+                <span className={styles.typeHint}>
+                  {t(type === 'LOST' ? 'form.typeLostHint' : 'form.typeFoundHint')}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className={styles.grid}>
+          <FormField id="listing-title" label={t('form.title')} hint={t('form.titleHint')} error={errorFor('title')}>
+            <input
+              id="listing-title"
+              name="title"
+              value={values.title}
+              maxLength={120}
+              autoComplete="off"
+              aria-invalid={Boolean(errors.title)}
+              aria-describedby={ids('title', true)}
+              onChange={text('title')}
+            />
+          </FormField>
+
+          <FormField id="listing-category" label={t('form.category')} error={errorFor('category')}>
+            <select
+              id="listing-category"
+              name="category"
+              value={values.category}
+              aria-invalid={Boolean(errors.category)}
+              aria-describedby={ids('category')}
+              onChange={(event) => set('category', event.target.value as ListingFormValues['category'])}
+            >
+              <option value="">{t('form.chooseCategory')}</option>
+              {CATEGORIES.map((category) => (
+                <option key={category} value={category}>
+                  {t(`category.${category}`)}
+                </option>
+              ))}
+            </select>
+          </FormField>
+
+          <div className={styles.wide}>
+            <FormField
+              id="listing-description"
+              label={t('form.description')}
+              hint={t('form.descriptionHint')}
+              error={errorFor('description')}
+            >
+              <textarea
+                id="listing-description"
+                name="description"
+                value={values.description}
+                maxLength={2000}
+                rows={5}
+                aria-invalid={Boolean(errors.description)}
+                aria-describedby={ids('description', true)}
+                onChange={text('description')}
+              />
+            </FormField>
+          </div>
+
+          <FormField id="listing-city" label={t('form.city')} error={errorFor('city')}>
+            <input
+              id="listing-city"
+              name="city"
+              value={values.city}
+              maxLength={100}
+              autoComplete="address-level2"
+              aria-invalid={Boolean(errors.city)}
+              aria-describedby={ids('city')}
+              onChange={text('city')}
+            />
+          </FormField>
+
+          <FormField
+            id="listing-date"
+            label={t('form.eventDate')}
+            optionalLabel={t('form.optional')}
+            error={errorFor('event_date')}
+          >
+            <input
+              id="listing-date"
+              name="event_date"
+              type="date"
+              max={today}
+              value={values.event_date}
+              aria-invalid={Boolean(errors.event_date)}
+              aria-describedby={ids('event_date')}
+              onChange={text('event_date')}
+            />
+          </FormField>
+
+          <div className={styles.wide}>
+            <FormField
+              id="listing-place"
+              label={t('form.place')}
+              optionalLabel={t('form.optional')}
+              hint={t('form.placeHint')}
+              error={errorFor('approximate_location')}
+            >
+              <input
+                id="listing-place"
+                name="approximate_location"
+                value={values.approximate_location}
+                maxLength={200}
+                autoComplete="off"
+                aria-invalid={Boolean(errors.approximate_location)}
+                aria-describedby={ids('approximate_location', true)}
+                onChange={text('approximate_location')}
+              />
+            </FormField>
+          </div>
+
+          <div className={styles.wide}>
+            <FormField
+              id="listing-photo"
+              label={t('form.photo')}
+              optionalLabel={t('form.optional')}
+              hint={t('form.photoHint')}
+              error={errorFor('photo')}
+            >
+              <div className={styles.photoRow}>
+                {previewUrl && !errors.photo ? (
+                  <img className={styles.preview} src={previewUrl} alt="" />
+                ) : null}
+                <div className={styles.photoControls}>
+                  <input
+                    ref={fileRef}
+                    id="listing-photo"
+                    name="photo"
+                    type="file"
+                    accept={PHOTO_TYPES.join(',')}
+                    className={styles.file}
+                    aria-invalid={Boolean(errors.photo)}
+                    aria-describedby={ids('photo', true)}
+                    onChange={onPhoto}
+                  />
+                  {values.photo ? (
+                    <button type="button" className={styles.linkButton} onClick={removePhoto}>
+                      {t('form.photoRemove')}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </FormField>
+          </div>
+        </div>
+
+        <fieldset className={styles.contact}>
+          <legend className={styles.legend}>{t('form.contactSection')}</legend>
+          <label className={styles.consent}>
+            <input
+              type="checkbox"
+              name="contact_consent"
+              checked={values.contact_consent}
+              aria-describedby="listing-consent-note"
+              onChange={(event) => {
+                set('contact_consent', event.target.checked)
+                if (!event.target.checked) setErrors((prev) => ({ ...prev, contact_value: undefined }))
+              }}
+            />
+            <span>{t('form.consent')}</span>
+          </label>
+
+          {values.contact_consent ? (
+            <>
+              <p id="listing-consent-note" className={styles.warning}>
+                {t('form.consentWarning')}
+              </p>
+              <div className={styles.contactGrid}>
+                <FormField id="listing-contact-method" label={t('form.contactMethod')}>
+                  <select
+                    id="listing-contact-method"
+                    name="contact_method"
+                    value={values.contact_method}
+                    onChange={(event) =>
+                      set('contact_method', event.target.value as ListingFormValues['contact_method'])
+                    }
+                  >
+                    {CONTACT_METHODS.map((method) => (
+                      <option key={method} value={method}>
+                        {t(`contact.${method}`)}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField
+                  id="listing-contact-value"
+                  label={t('form.contactValue')}
+                  hint={t('form.contactValueHint')}
+                  error={errorFor('contact_value')}
+                >
+                  <input
+                    id="listing-contact-value"
+                    name="contact_value"
+                    value={values.contact_value}
+                    maxLength={100}
+                    autoComplete="off"
+                    aria-invalid={Boolean(errors.contact_value)}
+                    aria-describedby={ids('contact_value', true)}
+                    onChange={text('contact_value')}
+                  />
+                </FormField>
+              </div>
+            </>
+          ) : (
+            <p id="listing-consent-note" className={styles.muted}>
+              {t('form.noConsentNote')}
+            </p>
+          )}
+        </fieldset>
+
+        {submitError ? (
+          <p className={styles.submitError} role="alert">
+            {t(submitError)}
+          </p>
+        ) : null}
+
+        <div className={styles.actions}>
+          <button type="submit" className={styles.submit} disabled={submitting} aria-busy={submitting}>
+            {submitting ? t('form.submitting') : t('form.submit')}
+          </button>
+        </div>
+      </form>
     </>
   )
 }

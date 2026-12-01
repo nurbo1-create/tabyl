@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useApi } from '../api/ApiProvider'
 import { ApiError } from '../api/errors'
 import type { ListingDetails } from '../api/types'
@@ -11,18 +11,27 @@ import { useI18n } from '../i18n/useI18n'
 import { formatDate } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import styles from './ListingDetailsPage.module.css'
+import type { CreatedState } from './NewListingPage'
 
 export function ListingDetailsPage() {
   const { t } = useI18n()
   const { listings } = useApi()
   const { id = '' } = useParams()
   const { state, retry } = useAsync(`listing:${id}`, (signal) => listings.get(id, signal))
+  const navState = useLocation().state as Partial<CreatedState> | null
+  const created = navState?.created ? navState : null
 
   return (
     <>
       <Link to="/" className={styles.back}>
         <span aria-hidden="true">←</span> {t('details.back')}
       </Link>
+
+      {created && state.status === 'success' ? (
+        <p className={styles.notice} role="status" data-tone={created.photoFailed ? 'warning' : 'success'}>
+          {t(created.photoFailed ? 'details.photoFailed' : 'details.created')}
+        </p>
+      ) : null}
 
       {state.status === 'loading' ? (
         <p role="status" className={styles.loading}>

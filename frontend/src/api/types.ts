@@ -61,3 +61,20 @@ export interface ListingQuery {
   page?: number
   page_size?: number
 }
+
+/** POST /listings body. contact_* are sent only with contact_consent=true. */
+export interface NewListingInput {
+  type: ListingType
+  title: string
+  category: Category
+  description: string
+  city: string
+  approximate_location?: string
+  event_date?: string
+  contact_consent: boolean
+  contact_method?: ContactMethod
+  contact_value?: string
+}
+
+export const PHOTO_MAX_BYTES = 5 * 1024 * 1024
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const

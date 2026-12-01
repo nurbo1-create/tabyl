@@ -19,7 +19,7 @@ describe('routing', () => {
 
   it('matches /listings/new before the dynamic /listings/:id route', () => {
     renderApp('/listings/new', 'ru')
-    expect(screen.getByText('FE-05')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Опубликовать' })).toBeInTheDocument()
   })
 
   it('shows a 404 page with a way back to the catalog for unknown paths', async () => {
