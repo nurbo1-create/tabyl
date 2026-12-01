@@ -4,10 +4,12 @@ const { execFileSync } = require('node:child_process')
 test('registration, listing, search and return using the real API', async ({ page }) => {
   const unique = `${Date.now()}${Math.floor(Math.random() * 100000)}`
   const title = `Test item ${unique}`
+  const email = `e2e-${unique}@example.com`
+  const password = 'ExamplePassword123!'
   await page.goto('/register')
   await page.locator('#register-display-name').fill('Test Student')
-  await page.locator('#register-email').fill(`e2e-${unique}@example.com`)
-  await page.locator('#register-password').fill('ExamplePassword123!')
+  await page.locator('#register-email').fill(email)
+  await page.locator('#register-password').fill(password)
   await page.locator('form button[type=submit]').click()
   await expect(page.getByText('Сіз: Test Student')).toBeVisible()
 
@@ -19,8 +21,9 @@ test('registration, listing, search and return using the real API', async ({ pag
   await page.locator('form button[type=submit]').click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
 
-  if (process.env.TABYL_E2E_BACKEND) {
-    execFileSync('docker', ['restart', process.env.TABYL_E2E_BACKEND], { timeout: 60000 })
+  if (process.env.TABYL_E2E_COMPOSE_PROJECT) {
+    execFileSync('docker', ['compose', '-p', process.env.TABYL_E2E_COMPOSE_PROJECT,
+      '-f', '../docker-compose.yml', 'restart', 'backend'], { timeout: 60000 })
     await expect.poll(async () => {
       try {
         return (await page.request.get('/api/v1/listings')).status()
@@ -28,6 +31,14 @@ test('registration, listing, search and return using the real API', async ({ pag
         return 0
       }
     }, { timeout: 60000 }).toBe(200)
+    await page.reload()
+    await expect(page.getByText('Сіз: Test Student')).toBeVisible()
+    await page.getByRole('button', { name: 'Шығу' }).click()
+    await page.goto('/login')
+    await page.locator('#login-email').fill(email)
+    await page.locator('#login-password').fill(password)
+    await page.locator('form button[type=submit]').click()
+    await expect(page.getByText('Сіз: Test Student')).toBeVisible()
   }
 
   await page.goto(`/?q=${encodeURIComponent(title)}`)

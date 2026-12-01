@@ -38,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build backend image
-        run: docker build -t tabyl-backend:scan ./backend
+        run: docker build --pull -t tabyl-backend:scan ./backend
       - name: Scan backend image
         run: >-
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
