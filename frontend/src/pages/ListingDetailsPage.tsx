@@ -1,15 +1,148 @@
-import { useParams } from 'react-router-dom'
-import { InProgress } from '../components/InProgress'
+import { Link, useParams } from 'react-router-dom'
+import { useApi } from '../api/ApiProvider'
+import { ApiError } from '../api/errors'
+import type { ListingDetails } from '../api/types'
 import { PageHeader } from '../components/PageHeader'
+import { ErrorState } from '../components/States'
+import { contactHref } from '../features/listings/contactHref'
+import { PhotoFrame } from '../features/listings/PhotoFrame'
+import { StatusBadge, TypeBadge } from '../features/listings/TypeBadge'
 import { useI18n } from '../i18n/useI18n'
+import { formatDate } from '../lib/format'
+import { useAsync } from '../lib/useAsync'
+import styles from './ListingDetailsPage.module.css'
 
 export function ListingDetailsPage() {
   const { t } = useI18n()
-  const { id } = useParams()
+  const { listings } = useApi()
+  const { id = '' } = useParams()
+  const { state, retry } = useAsync(`listing:${id}`, (signal) => listings.get(id, signal))
+
   return (
     <>
-      <PageHeader title={t('details.title')} lead={<code>{id}</code>} />
-      <InProgress task="FE-03" />
+      <Link to="/" className={styles.back}>
+        <span aria-hidden="true">←</span> {t('details.back')}
+      </Link>
+
+      {state.status === 'loading' ? (
+        <p role="status" className={styles.loading}>
+          {t('state.loading')}
+        </p>
+      ) : null}
+
+      {state.status === 'error' && state.error instanceof ApiError && state.error.isNotFound ? (
+        <PageHeader title={t('details.notFound')} lead={t('details.notFoundLead')} />
+      ) : null}
+
+      {state.status === 'error' && !(state.error instanceof ApiError && state.error.isNotFound) ? (
+        <ErrorState error={state.error} onRetry={retry} />
+      ) : null}
+
+      {state.status === 'success' ? <Details listing={state.data} /> : null}
+    </>
+  )
+}
+
+function Details({ listing }: { listing: ListingDetails }) {
+  const { t, locale } = useI18n()
+  const hasContact = Boolean(listing.contact_method && listing.contact_value)
+
+  return (
+    <article className={styles.layout}>
+      <div className={styles.media}>
+        <PhotoFrame
+          src={listing.photo_url}
+          alt={listing.title}
+          category={listing.category}
+          size="large"
+        />
+      </div>
+
+      <div className={styles.content}>
+        <div className={styles.badges}>
+          <TypeBadge type={listing.type} />
+          {listing.status !== 'ACTIVE' ? <StatusBadge status={listing.status} /> : null}
+        </div>
+
+        <h1 className={styles.title}>{listing.title}</h1>
+        <p className={styles.description}>{listing.description}</p>
+
+        <dl className={styles.facts}>
+          <div>
+            <dt>{t('details.category')}</dt>
+            <dd>{t(`category.${listing.category}`)}</dd>
+          </div>
+          <div>
+            <dt>{t('details.city')}</dt>
+            <dd>{listing.city}</dd>
+          </div>
+          {listing.approximate_location ? (
+            <div>
+              <dt>{t('details.place')}</dt>
+              <dd>{listing.approximate_location}</dd>
+            </div>
+          ) : null}
+          {listing.event_date ? (
+            <div>
+              <dt>{t('details.eventDate')}</dt>
+              <dd>
+                <time dateTime={listing.event_date}>
+                  {formatDate(listing.event_date, locale)}
+                </time>
+              </dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>{t('details.posted')}</dt>
+            <dd>
+              <time dateTime={listing.created_at}>
+                {formatDate(listing.created_at, locale)}
+              </time>
+            </dd>
+          </div>
+        </dl>
+
+        <section className={styles.contact} aria-labelledby="contact-heading">
+          <h2 id="contact-heading" className={styles.contactHeading}>
+            {t('details.contact')}
+          </h2>
+          {hasContact && listing.contact_method && listing.contact_value ? (
+            <ContactLine method={listing.contact_method} value={listing.contact_value} />
+          ) : (
+            <p className={styles.muted}>{t('details.noContact')}</p>
+          )}
+        </section>
+      </div>
+    </article>
+  )
+}
+
+function ContactLine({
+  method,
+  value,
+}: {
+  method: NonNullable<ListingDetails['contact_method']>
+  value: string
+}) {
+  const { t } = useI18n()
+  const href = contactHref(method, value)
+  return (
+    <>
+      <p className={styles.contactLine}>
+        <span className={styles.muted}>{t(`contact.${method}`)}</span>
+        {href ? (
+          <a
+            className={styles.contactValue}
+            href={href}
+            {...(method === 'TELEGRAM' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          >
+            {value}
+          </a>
+        ) : (
+          <span className={styles.contactValue}>{value}</span>
+        )}
+      </p>
+      <p className={styles.note}>{t('details.contactNote')}</p>
     </>
   )
 }

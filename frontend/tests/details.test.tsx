@@ -1,0 +1,88 @@
+import { screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../src/api/errors'
+import type { ListingsApi } from '../src/api/listings'
+import type { ListingDetails } from '../src/api/types'
+import { contactHref } from '../src/features/listings/contactHref'
+import { renderApp } from './renderApp'
+
+const base: ListingDetails = {
+  id: 'abc',
+  type: 'FOUND',
+  title: 'Найдены ключи',
+  category: 'KEYS',
+  city: 'Астана',
+  status: 'ACTIVE',
+  photo_url: null,
+  created_at: '2026-11-30T12:00:00Z',
+  updated_at: '2026-11-30T12:00:00Z',
+  description: 'Связка ключей у остановки.',
+  approximate_location: 'Остановка «Университет»',
+  event_date: '2026-11-29',
+  contact_method: 'TELEGRAM',
+  contact_value: '@example_test_contact',
+}
+
+function apiReturning(get: ListingsApi['get']): ListingsApi {
+  return { list: vi.fn(), get }
+}
+
+describe('listing details', () => {
+  it('shows the fields and the consented contact', async () => {
+    renderApp('/listings/abc', 'ru', { listings: apiReturning(vi.fn().mockResolvedValue(base)) })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Найдены ключи' })).toBeInTheDocument()
+    expect(screen.getByText('Найдено')).toBeInTheDocument()
+    expect(screen.getAllByText('Ключи').length).toBeGreaterThan(0)
+    expect(screen.getByText('Остановка «Университет»')).toBeInTheDocument()
+    expect(screen.getByText('Нет фото')).toBeInTheDocument()
+    const contact = screen.getByRole('link', { name: '@example_test_contact' })
+    expect(contact).toHaveAttribute('href', 'https://t.me/example_test_contact')
+    expect(contact).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('hides the contact block when the author did not publish one', async () => {
+    const listing = { ...base, contact_method: null, contact_value: null }
+    renderApp('/listings/abc', 'ru', { listings: apiReturning(vi.fn().mockResolvedValue(listing)) })
+
+    expect(await screen.findByText('Автор не опубликовал контакт.')).toBeInTheDocument()
+    expect(screen.queryByText('@example_test_contact')).not.toBeInTheDocument()
+  })
+
+  it('shows a not-found message for a missing listing', async () => {
+    renderApp('/listings/missing', 'ru', {
+      listings: apiReturning(vi.fn().mockRejectedValue(new ApiError(404, 'Listing not found'))),
+    })
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Объявление не найдено' }),
+    ).toBeInTheDocument()
+  })
+
+  it('shows a generic error with retry for server errors', async () => {
+    renderApp('/listings/abc', 'ru', {
+      listings: apiReturning(vi.fn().mockRejectedValue(new ApiError(500, 'boom'))),
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить данные.')
+    expect(screen.queryByText('boom')).not.toBeInTheDocument()
+  })
+
+  it('renders the photo with the title as alt text', async () => {
+    const listing = { ...base, photo_url: '/media/0000.webp' }
+    renderApp('/listings/abc', 'ru', { listings: apiReturning(vi.fn().mockResolvedValue(listing)) })
+    expect(await screen.findByRole('img', { name: 'Найдены ключи' })).toHaveAttribute(
+      'src',
+      '/media/0000.webp',
+    )
+  })
+})
+
+describe('contactHref', () => {
+  it('builds safe links only for values that match the method', () => {
+    expect(contactHref('TELEGRAM', '@example_test_contact')).toBe('https://t.me/example_test_contact')
+    expect(contactHref('TELEGRAM', 'javascript:alert(1)')).toBeNull()
+    expect(contactHref('EMAIL', 'user@example.com')).toBe('mailto:user@example.com')
+    expect(contactHref('EMAIL', 'not an email')).toBeNull()
+    expect(contactHref('PHONE', '+7 700 000 00 00')).toBe('tel:+77000000000')
+    expect(contactHref('PHONE', 'call me')).toBeNull()
+  })
+})

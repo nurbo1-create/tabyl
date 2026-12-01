@@ -1,13 +1,73 @@
-import { InProgress } from '../components/InProgress'
+import type { CSSProperties } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useApi } from '../api/ApiProvider'
+import { EmptyState, ErrorState, LoadingGrid } from '../components/States'
 import { PageHeader } from '../components/PageHeader'
+import { Pagination } from '../components/Pagination'
+import { ListingCard } from '../features/listings/ListingCard'
+import gridStyles from '../features/listings/listingGrid.module.css'
 import { useI18n } from '../i18n/useI18n'
+import { useAsync } from '../lib/useAsync'
+import emptyStyles from './CatalogPage.module.css'
+
+export const CATALOG_PAGE_SIZE = 12
+
+function readPage(search: URLSearchParams) {
+  const value = Number(search.get('page'))
+  return Number.isInteger(value) && value > 0 ? value : 1
+}
 
 export function CatalogPage() {
   const { t } = useI18n()
+  const { listings } = useApi()
+  const [search] = useSearchParams()
+  const page = readPage(search)
+
+  const { state, retry } = useAsync(`catalog:${page}`, (signal) =>
+    listings.list({ page, page_size: CATALOG_PAGE_SIZE }, signal),
+  )
+
   return (
     <>
       <PageHeader title={t('catalog.title')} lead={t('catalog.lead')} />
-      <InProgress task="FE-03" />
+
+      {state.status === 'loading' ? <LoadingGrid /> : null}
+
+      {state.status === 'error' ? <ErrorState error={state.error} onRetry={retry} /> : null}
+
+      {state.status === 'success' && state.data.items.length === 0 ? (
+        <EmptyState
+          action={
+            <Link to="/listings/new" className={emptyStyles.action}>
+              {t('catalog.emptyAction')}
+            </Link>
+          }
+        >
+          {t('catalog.empty')}
+        </EmptyState>
+      ) : null}
+
+      {state.status === 'success' && state.data.items.length > 0 ? (
+        <>
+          <p className={gridStyles.summary}>{t('catalog.count', { count: state.data.total })}</p>
+          <ul className={gridStyles.grid}>
+            {state.data.items.map((listing, index) => (
+              <li
+                key={listing.id}
+                className={gridStyles.item}
+                style={{ '--index': index } as CSSProperties}
+              >
+                <ListingCard listing={listing} />
+              </li>
+            ))}
+          </ul>
+          <Pagination
+            page={state.data.page}
+            pages={Math.max(1, Math.ceil(state.data.total / state.data.page_size))}
+            search={search}
+          />
+        </>
+      ) : null}
     </>
   )
 }

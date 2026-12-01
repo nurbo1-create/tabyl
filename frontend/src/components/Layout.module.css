@@ -20,6 +20,17 @@
   top: var(--space-2);
 }
 
+.mockBanner {
+  margin: 0;
+  padding: var(--space-2) var(--gutter);
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
 .header {
   position: sticky;
   top: 0;

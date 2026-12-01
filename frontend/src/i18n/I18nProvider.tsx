@@ -35,7 +35,15 @@ function storeLocale(locale: Locale) {
 export interface I18nContextValue {
   locale: Locale
   setLocale: (locale: Locale) => void
-  t: (key: MessageKey) => string
+  /** Translates a key; `{name}` placeholders are replaced from `vars`. */
+  t: (key: MessageKey, vars?: Record<string, string | number>) => string
+}
+
+function interpolate(template: string, vars?: Record<string, string | number>) {
+  if (!vars) return template
+  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in vars ? String(vars[name]) : match,
+  )
 }
 
 export const I18nContext = createContext<I18nContextValue | null>(null)
@@ -62,7 +70,11 @@ export function I18nProvider({
 
   const value = useMemo<I18nContextValue>(() => {
     const dictionary = dictionaries[locale]
-    return { locale, setLocale, t: (key) => dictionary[key] }
+    return {
+      locale,
+      setLocale,
+      t: (key, vars) => interpolate(dictionary[key], vars),
+    }
   }, [locale, setLocale])
 
   return <I18nContext value={value}>{children}</I18nContext>
