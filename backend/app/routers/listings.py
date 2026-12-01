@@ -1,9 +1,9 @@
 """/api/v1/listings — create and read listings (BE-04, master plan 5.2).
 
-Route order matters: when BE-06 adds GET /listings/mine it must be declared
-before GET /listings/{listing_id} (master plan 5.2).
+Route order matters: GET /listings/mine is declared before
+GET /listings/{listing_id} (master plan 5.2).
 
-TODO(BE-03): CSRF token + Origin check on POST.
+TODO(BE-03): CSRF token + Origin check on POST and PATCH.
 """
 
 from typing import Annotated
@@ -19,14 +19,24 @@ from app.schemas.listings import (
     ListingSummary,
     ListingType,
     Page,
+    StatusUpdate,
 )
-from app.services.listings_service import EventDateInFuture, ListingNotFound, ListingsService
+from app.services.listings_service import (
+    EventDateInFuture,
+    ListingNotFound,
+    ListingsService,
+    NotListingOwner,
+)
 from app.services.storage import ListingRecord
 
 router = APIRouter(prefix="/listings", tags=["listings"])
 
 LISTING_NOT_FOUND = "Listing not found"
 FUTURE_DATE = "event_date cannot be in the future"
+NOT_OWNER = "Only the author can change this listing"
+
+PageParam = Annotated[int, Query(ge=1)]
+PageSizeParam = Annotated[int, Query(ge=1, le=50)]
 
 ListingsDep = Annotated[ListingsService, Depends(get_listings_service)]
 
@@ -87,8 +97,8 @@ def list_listings(
     type: Annotated[ListingType | None, Query()] = None,
     category: Annotated[Category | None, Query()] = None,
     city: Annotated[str | None, Query(max_length=100, description="Exact city, any case")] = None,
-    page: Annotated[int, Query(ge=1)] = 1,
-    page_size: Annotated[int, Query(ge=1, le=50)] = 20,
+    page: PageParam = 1,
+    page_size: PageSizeParam = 20,
 ) -> Page[ListingSummary]:
     items, total = listings.search_active(
         q=_blank_to_none(q),
@@ -120,6 +130,32 @@ def create_listing(body: ListingCreate, user: CurrentUser, listings: ListingsDep
 
 
 @router.get(
+    "/mine",
+    response_model=Page[ListingSummary],
+    summary="My listings, ACTIVE and RETURNED, newest first (sign-in required)",
+    responses={401: {"description": "Not authenticated"}},
+)
+def my_listings(
+    user: CurrentUser,
+    listings: ListingsDep,
+    page: PageParam = 1,
+    page_size: PageSizeParam = 20,
+) -> Page[ListingSummary]:
+    items, total = listings.search_mine(user.id, page=page, page_size=page_size)
+    return Page(
+        items=[to_summary(item) for item in items], total=total, page=page, page_size=page_size
+    )
+
+
+def _parse_id(listing_id: str) -> UUID:
+    try:
+        return UUID(listing_id)
+    except ValueError:
+        # A malformed id is just a listing that does not exist.
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=LISTING_NOT_FOUND) from None
+
+
+@router.get(
     "/{listing_id}",
     response_model=ListingDetails,
     summary="Listing details (RETURNED only for the author)",
@@ -127,12 +163,29 @@ def create_listing(body: ListingCreate, user: CurrentUser, listings: ListingsDep
 )
 def get_listing(listing_id: str, viewer: OptionalUser, listings: ListingsDep) -> ListingDetails:
     try:
-        parsed_id = UUID(listing_id)
-    except ValueError:
-        # A malformed id is just a listing that does not exist.
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=LISTING_NOT_FOUND) from None
-    try:
-        listing = listings.get_visible(parsed_id, viewer.id if viewer else None)
+        listing = listings.get_visible(_parse_id(listing_id), viewer.id if viewer else None)
     except ListingNotFound:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=LISTING_NOT_FOUND) from None
+    return to_details(listing)
+
+
+@router.patch(
+    "/{listing_id}/status",
+    response_model=ListingDetails,
+    summary="Mark my listing as returned to its owner (idempotent)",
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": NOT_OWNER},
+        404: {"description": LISTING_NOT_FOUND},
+    },
+)
+def update_status(
+    listing_id: str, body: StatusUpdate, user: CurrentUser, listings: ListingsDep
+) -> ListingDetails:
+    try:
+        listing = listings.mark_returned(_parse_id(listing_id), user.id)
+    except ListingNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=LISTING_NOT_FOUND) from None
+    except NotListingOwner:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=NOT_OWNER) from None
     return to_details(listing)

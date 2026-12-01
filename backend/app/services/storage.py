@@ -86,6 +86,7 @@ class SessionRepository(Protocol):
 class ListingRepository(Protocol):
     def add_listing(self, listing: ListingRecord) -> None: ...
     def get_listing(self, listing_id: UUID) -> ListingRecord | None: ...
+    def update_listing(self, listing: ListingRecord) -> None: ...
     def search_listings(
         self, where: ListingFilter, offset: int, limit: int
     ) -> tuple[list[ListingRecord], int]:
@@ -142,6 +143,12 @@ class InMemoryStore(UserRepository, SessionRepository, ListingRepository):
 
     def get_listing(self, listing_id: UUID) -> ListingRecord | None:
         return self._listings.get(listing_id)
+
+    def update_listing(self, listing: ListingRecord) -> None:
+        with self._lock:
+            if listing.id not in self._listings:
+                raise KeyError(listing.id)
+            self._listings[listing.id] = listing
 
     def search_listings(
         self, where: ListingFilter, offset: int, limit: int
