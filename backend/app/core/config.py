@@ -17,6 +17,15 @@ class Settings(BaseSettings):
     app_name: str = "Tabyl API"
     api_prefix: str = "/api/v1"
 
+    # Session cookie (master plan 5.1, 6.1): opaque token, HttpOnly, SameSite=Lax.
+    session_cookie_name: str = "tabyl_session"
+    session_ttl_days: int = 7
+
+    @property
+    def cookie_secure(self) -> bool:
+        """Secure=true everywhere except explicit local HTTP development (master plan 5.1)."""
+        return self.env != "development"
+
     @property
     def docs_enabled(self) -> bool:
         """OpenAPI /docs is the shared contract in dev; hidden in production."""

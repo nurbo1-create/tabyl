@@ -1,8 +1,23 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
 from app.main import create_app
+
+
+class FakeClock:
+    """Controllable UTC clock for session-expiry tests."""
+
+    def __init__(self) -> None:
+        self.now = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+
+    def __call__(self) -> datetime:
+        return self.now
+
+    def advance(self, **kwargs: float) -> None:
+        self.now += timedelta(**kwargs)
 
 
 @pytest.fixture
@@ -11,12 +26,22 @@ def settings() -> Settings:
 
 
 @pytest.fixture
-def app(settings: Settings):
-    return create_app(settings)
+def clock() -> FakeClock:
+    return FakeClock()
+
+
+@pytest.fixture
+def app(settings: Settings, clock: FakeClock):
+    return create_app(settings, clock=clock)
+
+
+def make_client(app) -> TestClient:
+    # https base URL: the session cookie is Secure outside development.
+    # raise_server_exceptions=False: assert on the 500 response the browser would get.
+    return TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
 
 
 @pytest.fixture
 def client(app) -> TestClient:
-    # raise_server_exceptions=False: assert on the 500 response the browser would get.
-    with TestClient(app, raise_server_exceptions=False) as test_client:
+    with make_client(app) as test_client:
         yield test_client
