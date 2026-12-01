@@ -4,6 +4,15 @@ Owner: DevOps / QA. Record the exact commit, environment, date and evidence for 
 
 ## Recorded checks — 2026-12-01
 
+### Recheck on PR #29 commit `df939a9`
+
+| Check | Result | Evidence / scope |
+| --- | --- | --- |
+| SQLite persistence in Docker | PASS | Fresh isolated Compose project on Windows Docker Desktop: `docker compose up --build`, synthetic registration and listing, `docker compose restart backend`, log out and log in again; the user and listing remained and the listing could be marked returned. Playwright passed locally and in [Actions](https://github.com/nurbo1-create/tabyl/actions/runs/46655265783). |
+| E2E smoke | PASS | Real UI, API and SQLite, including backend restart and a fresh login; [Actions run](https://github.com/nurbo1-create/tabyl/actions/runs/46655265783). This smoke does not cover every item in the full acceptance matrix. |
+| Dependency security | PASS | Python and frontend dependency audit jobs succeeded in [security run](https://github.com/nurbo1-create/tabyl/actions/runs/46655266026). This does not verify the application's own code. |
+| Docker image security | FAIL | Trivy reported 54 HIGH Debian package findings and one HIGH setuptools finding on an image built with freshly pulled `python:3.12-slim`; see [security run](https://github.com/nurbo1-create/tabyl/actions/runs/46655266026) and `docs/security-check.md` for scope, risk and follow-up. |
+
 Local Compose smoke used branch chore/ops-01-compose-ci at db9a967 plus the SQLite volume changes subsequently proposed in [PR #24](https://github.com/nurbo1-create/tabyl/pull/24). API integration with SQLite was not present in that build.
 
 | Check | Result | Evidence / scope |
@@ -37,9 +46,9 @@ against a stale frontend; a fresh frontend completed registration successfully.
 | Search and filters | Search and filter by type/category/city; check empty results and pagination. | NOT RUN |
 | Access control | Unauthenticated and non-owner requests cannot create or change another user's listing. | NOT RUN |
 | Return | Owner marks listing returned; it disappears from active catalog; repeated action is safe. | NOT RUN |
-| SQLite persistence | After DB-04 API integration, create user and listing, restart backend and verify both persist using the same volume. | PASS locally on PR #29 commit 8bfb885; see update above |
+| SQLite persistence | After DB-04 API integration, create user and listing, restart backend and verify both persist using the same volume. | PASS locally and in Actions on PR #29 commit df939a9; see recheck above |
 | Languages and mobile | Verify KK/RU switch, forms, navigation and readable layout on mobile and desktop. | NOT RUN |
-| Security scans | Run agreed free dependency scan for frontend and backend and review image findings. Record tool, time and findings. | PARTIAL: dependency audits passed; image scan found HIGH findings requiring review, see `docs/security-check.md` and PR #29. |
+| Security scans | Run agreed free dependency scan for frontend and backend and review image findings. Record tool, time and findings. | Dependency audits PASS; image scan FAIL, with limited demo risk documented in `docs/security-check.md`. |
 | CI | Open PR; verify all required jobs finish successfully for its latest head. | Per-PR; see Actions |
 
 ## Release checklist
