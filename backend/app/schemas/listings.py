@@ -7,7 +7,7 @@ Limits and contact formats mirror the frontend form
 import re
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Annotated, Generic, Self, TypeVar
+from typing import Annotated, Generic, Literal, Self, TypeVar
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
@@ -82,6 +82,14 @@ class ListingCreate(BaseModel):
         if not _CONTACT_PATTERNS[self.contact_method].fullmatch(self.contact_value):
             raise ValueError(f"contact_value is not a valid {self.contact_method.value} contact")
         return self
+
+
+class StatusUpdate(BaseModel):
+    """PATCH /listings/{id}/status body. The only allowed transition is ACTIVE -> RETURNED."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["RETURNED"]
 
 
 class ListingSummary(BaseModel):

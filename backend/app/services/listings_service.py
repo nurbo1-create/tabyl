@@ -1,6 +1,7 @@
 """Create and read listings (BE-04, master plan 2.3, 5.2, US-03/US-04/US-08)."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -16,6 +17,10 @@ class EventDateInFuture(Exception):
 
 
 class ListingNotFound(Exception):
+    pass
+
+
+class NotListingOwner(Exception):
     pass
 
 
@@ -85,3 +90,26 @@ class ListingsService:
             q=q,
         )
         return self._listings.search_listings(where, (page - 1) * page_size, page_size)
+
+    def search_mine(
+        self, owner_id: UUID, *, page: int, page_size: int
+    ) -> tuple[list[ListingRecord], int]:
+        """The author's own listings, ACTIVE and RETURNED, newest first (US-09)."""
+        where = ListingFilter(owner_id=owner_id)
+        return self._listings.search_listings(where, (page - 1) * page_size, page_size)
+
+    def mark_returned(self, listing_id: UUID, user_id: UUID) -> ListingRecord:
+        """ACTIVE -> RETURNED, author only (US-10, 2.3).
+
+        Idempotent: an already returned listing is returned unchanged (no new
+        updated_at). A non-author gets NotListingOwner for a public listing and
+        ListingNotFound for a closed one, so closed listings do not leak.
+        """
+        listing = self.get_visible(listing_id, user_id)
+        if listing.owner_id != user_id:
+            raise NotListingOwner
+        if listing.status == ListingStatus.RETURNED:
+            return listing
+        updated = replace(listing, status=ListingStatus.RETURNED.value, updated_at=self._now())
+        self._listings.update_listing(updated)
+        return updated
