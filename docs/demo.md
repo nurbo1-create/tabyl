@@ -26,7 +26,10 @@
 
 - `docker compose up --build` проверен 01.12.2026 на Windows с Docker Desktop: backend `healthy`,
   `http://localhost:8000/health` → `ok`, сайт на `:5173`, регистрация и объявление с фото работают.
-- Тесты на `main`: backend **149 passed** (pytest), Ruff чистый; frontend **91 passed** (Vitest), сборка проходит.
+- Тесты на `main` (f2306ac): backend **159 passed** (pytest), Ruff чистый; frontend **91 passed** (Vitest), сборка проходит.
+- **Данные сохраняются в SQLite** (после #27, `main` 3921cf4): `alembic upgrade head`, сценарий 4.1
+  ещё раз полностью PASS, затем перезапуск backend: объявления на месте, в файле базы 2 пользователя,
+  3 сессии и 2 объявления.
 - GitHub Actions на `main`: [успешный run для 300e6ab](https://github.com/nurbo1-create/tabyl/actions/runs/46647318457).
 
 ## 2. Как показать на защите (около 4 минут)
