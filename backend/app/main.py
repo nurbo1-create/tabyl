@@ -14,6 +14,7 @@ from app.core.errors import register_error_handlers
 from app.routers import health
 from app.routers.api import api_router
 from app.services.auth_service import AuthService, utc_now
+from app.services.listings_service import ListingsService
 from app.services.storage import InMemoryStore
 
 
@@ -43,6 +44,7 @@ def create_app(
         session_ttl=timedelta(days=settings.session_ttl_days),
         clock=clock,
     )
+    app.state.listings_service = ListingsService(listings=store, clock=clock)
 
     register_error_handlers(app)
     app.include_router(health.router)

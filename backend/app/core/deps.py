@@ -6,6 +6,7 @@ from fastapi import Depends, HTTPException, Request, status
 
 from app.core.config import Settings
 from app.services.auth_service import AuthService
+from app.services.listings_service import ListingsService
 from app.services.storage import UserRecord
 
 NOT_AUTHENTICATED = "Not authenticated"
@@ -17,6 +18,10 @@ def get_settings_dep(request: Request) -> Settings:
 
 def get_auth_service(request: Request) -> AuthService:
     return request.app.state.auth_service
+
+
+def get_listings_service(request: Request) -> ListingsService:
+    return request.app.state.listings_service
 
 
 def session_token(request: Request) -> str | None:
@@ -34,4 +39,12 @@ def get_current_user(
     return user
 
 
+def get_optional_user(
+    auth: Annotated[AuthService, Depends(get_auth_service)],
+    token: Annotated[str | None, Depends(session_token)],
+) -> UserRecord | None:
+    return auth.user_for_token(token)
+
+
 CurrentUser = Annotated[UserRecord, Depends(get_current_user)]
+OptionalUser = Annotated[UserRecord | None, Depends(get_optional_user)]

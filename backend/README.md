@@ -26,7 +26,18 @@ With the backend on port 8000, `npm run dev` in `frontend/` proxies `/api` and `
 | `POST /api/v1/auth/login` | `{email, password}` → `200` public User + HttpOnly session cookie |
 | `POST /api/v1/auth/logout` | `204`, session revoked on the server |
 | `GET /api/v1/auth/me` | `200` User with own `email`, or `401` |
-| `/api/v1/listings...` | arrive with BE-04..BE-07 |
+| `POST /api/v1/listings` | Create a `LOST`/`FOUND` listing (sign-in required) → `201` details |
+| `GET /api/v1/listings/{id}` | Details; `RETURNED` only for the author, else `404` |
+| `GET /api/v1/listings`, `/mine`, photo, status | arrive with BE-05..BE-07 |
+
+### Listing rules (master plan 2.3, 5.3)
+
+- Contact (`contact_method` + `contact_value`) is accepted **only** with `contact_consent=true`;
+  sending it without consent is a `422`. The registration email is never published.
+- Contact format must match the method (Telegram `@handle`, email, phone) — same patterns as the
+  frontend form.
+- `event_date` cannot be later than today in Kazakhstan (UTC+5).
+- The owner id is never returned.
 
 ## Settings
 
@@ -48,9 +59,9 @@ Read from environment variables with the `TABYL_` prefix (or a local `.env`, whi
 
 ## Temporary storage (TEST DOUBLE)
 
-Until Нурбек's PostgreSQL models and repositories land (DB-02..DB-04), users and sessions live in
+Until Нурбек's PostgreSQL models and repositories land (DB-02..DB-04), users, sessions and listings live in
 `app/services/storage.py::InMemoryStore` — in process memory, **lost on restart**. Services depend
-only on the `UserRepository` / `SessionRepository` protocols, whose fields follow master plan 6.1,
+only on the `UserRepository` / `SessionRepository` / `ListingRepository` protocols, whose fields follow master plan 6.1,
 so the database implementation plugs in without changing routers.
 
 ## Error format
@@ -67,7 +78,7 @@ app/
   core/        settings, error handling, auth.py (Argon2, session tokens), deps.py
   routers/     health.py (/health), api.py (/api/v1 root router)
   schemas/     Pydantic request/response models — agreed with Нурбек
-  services/    business logic: auth_service.py, storage.py (protocols + TEST DOUBLE)
+  services/    business logic: auth_service.py, listings_service.py, storage.py (protocols + TEST DOUBLE)
   media/       image validation and storage (BE-07)
 tests/         pytest + httpx (FastAPI TestClient)
 ```
