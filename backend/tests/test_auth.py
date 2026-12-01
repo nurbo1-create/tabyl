@@ -104,8 +104,9 @@ def test_login_sets_httponly_session_cookie(client: TestClient) -> None:
 def test_cookie_not_secure_only_in_development() -> None:
     from app.core.config import Settings
     from app.main import create_app
+    from app.services.storage import InMemoryStore
 
-    with make_client(create_app(Settings(env="development"))) as dev:
+    with make_client(create_app(Settings(env="development"), store=InMemoryStore())) as dev:
         register(dev)
         set_cookie = login(dev).headers["set-cookie"]
     assert "HttpOnly" in set_cookie and "Secure" not in set_cookie

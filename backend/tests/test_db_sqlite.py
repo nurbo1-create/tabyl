@@ -12,8 +12,10 @@ from alembic.config import Config
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from alembic import command
+from app.core.config import Settings
 from app.db import create_sqlite_store
 from app.db.seed import DEMO_EMAIL, DEMO_LISTING_ID, DEMO_USER_ID, seed_demo
+from app.main import create_app
 from app.services.storage import (
     EmailTakenError,
     ListingFilter,
@@ -21,6 +23,8 @@ from app.services.storage import (
     SessionRecord,
     UserRecord,
 )
+from tests.conftest import make_client
+from tests.helpers import AUTH, LISTINGS, create_listing, sign_up_and_in
 
 NOW = datetime(2026, 11, 1, 12, tzinfo=UTC)
 TABLES = {"users", "sessions", "listings"}
@@ -72,6 +76,23 @@ def test_migration_round_trip(migrated_db):
     command.upgrade(config, "head")
     assert TABLES <= _tables(path)
     command.check(config)
+
+
+def test_default_api_store_persists_registration_and_listing(migrated_db, settings, clock):
+    settings = Settings(env="development", media_dir=settings.media_dir)
+    with make_client(create_app(settings, clock=clock)) as first:
+        user = sign_up_and_in(first)
+        listing = create_listing(first)
+        session_token = first.cookies[settings.session_cookie_name]
+
+    with make_client(create_app(settings, clock=clock)) as second:
+        second.cookies.set(settings.session_cookie_name, session_token)
+        account = second.get(f"{AUTH}/me")
+        assert account.status_code == 200
+        assert account.json()["id"] == user["id"]
+        item = second.get(f"{LISTINGS}/{listing['id']}")
+        assert item.status_code == 200
+        assert item.json()["id"] == listing["id"]
 
 
 def test_user_email_uniqueness_and_utc_round_trip(migrated_db):

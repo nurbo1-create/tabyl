@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     env: Literal["development", "test", "production"] = "development"
     app_name: str = "Tabyl API"
     api_prefix: str = "/api/v1"
+    database_url: str = "sqlite:///./tabyl.sqlite3"
 
     # Session cookie (master plan 5.1, 6.1): opaque token, HttpOnly, SameSite=Lax.
     session_cookie_name: str = "tabyl_session"
