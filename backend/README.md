@@ -31,7 +31,19 @@ With the backend on port 8000, `npm run dev` in `frontend/` proxies `/api` and `
 | `GET /api/v1/listings` | Public catalog: `ACTIVE` only, newest first; `q` (title/description, any case), `type`, `category`, `city` (exact, any case), `page` ≥ 1, `page_size` 1–50 (default 20); no contact data in items |
 | `GET /api/v1/listings/mine` | My listings, `ACTIVE` and `RETURNED`, newest first, same paging (sign-in required) |
 | `PATCH /api/v1/listings/{id}/status` | `{"status": "RETURNED"}` — author only (`403` for others, `404` if closed or unknown); idempotent |
-| `POST /api/v1/listings/{id}/photo` | arrives with BE-07 |
+| `POST /api/v1/listings/{id}/photo` | `multipart/form-data`, field `image`: upload/replace the single photo, author only → `200` details with `photo_url`; `413` over 5 MiB, `415` not a real JPEG/PNG/WebP |
+| `GET /media/{name}` | Serves a stored photo (outside `/api/v1`, proxied by Vite like `/api`) |
+
+### Photos (master plan 6.3)
+
+- The type is read from the real bytes (Pillow), not from the file name or `Content-Type`.
+- Only JPEG, PNG, WebP; max 5 MiB (checked before decoding); pixel cap against decompression bombs.
+- The image is re-encoded from pixels: **EXIF/GPS and all other metadata are removed**; the EXIF
+  orientation is applied first so photos stay upright.
+- Stored under a random UUID name in `TABYL_MEDIA_DIR` (default `./media`, git-ignored);
+  the user's file name and the container path never appear in the API.
+- Replacing a photo deletes the old file; a failed upload saves nothing.
+- Local folder / Docker volume is **demo storage only**, not production storage.
 
 ### Listing rules (master plan 2.3, 5.3)
 
@@ -50,6 +62,8 @@ Read from environment variables with the `TABYL_` prefix (or a local `.env`, whi
 |---|---|---|
 | `TABYL_ENV` | `development` | `development`, `test` or `production`; production hides `/docs`; the session cookie is `Secure` everywhere except `development` |
 | `TABYL_SESSION_TTL_DAYS` | `7` | Session lifetime |
+| `TABYL_MEDIA_DIR` | `media` | Folder for listing photos (`/app/media` in the Docker image) |
+| `TABYL_MAX_PHOTO_BYTES` | `5242880` | Photo size limit (5 MiB) |
 
 ## Auth and sessions
 
@@ -79,10 +93,10 @@ a plain `500 {"detail": "Internal server error"}` without a stack trace.
 app/
   main.py      create_app(): routers, error handlers, docs
   core/        settings, error handling, auth.py (Argon2, session tokens), deps.py
-  routers/     health.py (/health), api.py (/api/v1 root router)
+  routers/     health.py (/health), media.py (/media), api.py (/api/v1), auth.py, listings.py
   schemas/     Pydantic request/response models — agreed with Нурбек
   services/    business logic: auth_service.py, listings_service.py, storage.py (protocols + TEST DOUBLE)
-  media/       image validation and storage (BE-07)
+  media/       images.py (validate, strip EXIF), storage.py (UUID files on disk)
 tests/         pytest + httpx (FastAPI TestClient)
 ```
 

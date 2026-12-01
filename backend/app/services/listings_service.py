@@ -105,11 +105,28 @@ class ListingsService:
         updated_at). A non-author gets NotListingOwner for a public listing and
         ListingNotFound for a closed one, so closed listings do not leak.
         """
-        listing = self.get_visible(listing_id, user_id)
-        if listing.owner_id != user_id:
-            raise NotListingOwner
+        listing = self.require_owned(listing_id, user_id)
         if listing.status == ListingStatus.RETURNED:
             return listing
         updated = replace(listing, status=ListingStatus.RETURNED.value, updated_at=self._now())
         self._listings.update_listing(updated)
         return updated
+
+    def require_owned(self, listing_id: UUID, user_id: UUID) -> ListingRecord:
+        """The listing if ``user_id`` is its author.
+
+        Non-authors get NotListingOwner for a public listing and ListingNotFound
+        for a closed or unknown one, so closed listings do not leak.
+        """
+        listing = self.get_visible(listing_id, user_id)
+        if listing.owner_id != user_id:
+            raise NotListingOwner
+        return listing
+
+    def set_photo(
+        self, listing: ListingRecord, photo_path: str
+    ) -> tuple[ListingRecord, str | None]:
+        """Attach a stored photo (one per listing, 5.2). Returns the update and the old path."""
+        updated = replace(listing, photo_path=photo_path, updated_at=self._now())
+        self._listings.update_listing(updated)
+        return updated, listing.photo_path

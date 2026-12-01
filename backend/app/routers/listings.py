@@ -3,15 +3,21 @@
 Route order matters: GET /listings/mine is declared before
 GET /listings/{listing_id} (master plan 5.2).
 
+Photos (BE-07): POST /listings/{id}/photo stores one cleaned image per listing;
+files are served by GET /media/{name} (routers/media.py).
+
 TODO(BE-03): CSRF token + Origin check on POST and PATCH.
 """
 
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 
-from app.core.deps import CurrentUser, OptionalUser, get_listings_service
+from app.core.config import Settings
+from app.core.deps import CurrentUser, OptionalUser, get_listings_service, get_settings_dep
+from app.media.images import ImageTooLarge, UnsupportedImage, clean_image
+from app.media.storage import MediaStorage
 from app.schemas.listings import (
     Category,
     ListingCreate,
@@ -34,6 +40,8 @@ router = APIRouter(prefix="/listings", tags=["listings"])
 LISTING_NOT_FOUND = "Listing not found"
 FUTURE_DATE = "event_date cannot be in the future"
 NOT_OWNER = "Only the author can change this listing"
+IMAGE_TOO_LARGE = "Image is larger than 5 MiB"
+UNSUPPORTED_IMAGE = "Unsupported image: use JPEG, PNG or WebP"
 
 PageParam = Annotated[int, Query(ge=1)]
 PageSizeParam = Annotated[int, Query(ge=1, le=50)]
@@ -189,3 +197,50 @@ def update_status(
     except NotListingOwner:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail=NOT_OWNER) from None
     return to_details(listing)
+
+
+@router.post(
+    "/{listing_id}/photo",
+    response_model=ListingDetails,
+    summary="Upload or replace the listing photo (author only; JPEG/PNG/WebP, max 5 MiB)",
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": NOT_OWNER},
+        404: {"description": LISTING_NOT_FOUND},
+        413: {"description": IMAGE_TOO_LARGE},
+        415: {"description": UNSUPPORTED_IMAGE},
+    },
+)
+def upload_photo(
+    listing_id: str,
+    request: Request,
+    user: CurrentUser,
+    listings: ListingsDep,
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+    image: Annotated[UploadFile, File(description="JPEG, PNG or WebP, at most 5 MiB")],
+) -> ListingDetails:
+    try:
+        listing = listings.require_owned(_parse_id(listing_id), user.id)
+    except ListingNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=LISTING_NOT_FOUND) from None
+    except NotListingOwner:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=NOT_OWNER) from None
+
+    # Read at most one byte over the limit: never buffer an arbitrarily large upload.
+    raw = image.file.read(settings.max_photo_bytes + 1)
+    try:
+        cleaned = clean_image(raw, settings.max_photo_bytes)
+    except ImageTooLarge:
+        raise HTTPException(413, detail=IMAGE_TOO_LARGE) from None
+    except UnsupportedImage:
+        raise HTTPException(415, detail=UNSUPPORTED_IMAGE) from None
+
+    storage: MediaStorage = request.app.state.media_storage
+    name = storage.save(cleaned.data, cleaned.extension)
+    try:
+        updated, old_name = listings.set_photo(listing, name)
+    except BaseException:
+        storage.delete(name)  # nothing half-saved (master plan 2.3)
+        raise
+    storage.delete(old_name)
+    return to_details(updated)
