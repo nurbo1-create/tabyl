@@ -47,11 +47,11 @@ docker compose down
 docker compose down -v
 ```
 
-> `down -v` удаляет тестовые фото.
+> `down -v` удаляет файл базы SQLite и тестовые фото из volumes.
 
 ## Текущее состояние БД
 
-База — SQLite (решение команды, PR #16): один файл `backend/tabyl.sqlite3`, отдельный сервер БД не нужен. Схема создаётся командой `alembic upgrade head` из папки `backend/`. DB-04 (подключение API к SQLite) ещё не завершён, поэтому backend пока хранит данные в памяти. Когда DB-04 будет готов, в Compose нужно добавить volume для файла базы.
+База — SQLite (решение команды, PR #16); отдельный сервер БД не нужен. В Compose путь к файлу базы — `/app/data/tabyl.sqlite3`, каталог сохраняется в Docker volume. DB-04 (подключение API к SQLite) ещё не завершён, поэтому backend пока хранит данные в памяти. Для локальных миграций вне Docker используйте настройки из `backend/alembic/README.md`.
 
 ## Проверки без Docker
 
