@@ -29,7 +29,7 @@ Repository: https://github.com/nurbo1-create/tabyl
               ▼
            FastAPI (:8000) ── сессия в HttpOnly cookie, CSRF + Origin, лимит входа
               │                Argon2 для паролей, фото с удалением EXIF
-              ├── хранилище: пока в памяти (DB-04 подключит SQLite)
+              ├── хранилище: SQLite
               └── /media: загруженные фото
 SQLite + SQLAlchemy 2 + Alembic: схема users / sessions / listings
 GitHub Actions: Ruff, pytest, Vitest, сборка фронта на каждый PR
@@ -82,7 +82,7 @@ docker compose down -v
 
 ## Текущее состояние БД
 
-База — SQLite (решение команды, PR #16); отдельный сервер БД не нужен. В Compose путь к файлу базы — `/app/data/tabyl.sqlite3`, каталог сохраняется в Docker volume. DB-04 (подключение API к SQLite) ещё не завершён, поэтому backend пока хранит данные в памяти. Для локальных миграций вне Docker используйте настройки из `backend/alembic/README.md`.
+Backend хранит пользователей, сессии и объявления в SQLite. При старте контейнер применяет миграции Alembic. Compose хранит файл `/app/data/tabyl.sqlite3` в томе `backend_data`. При запуске вне Docker сначала выполните миграцию из папки `backend`.
 
 ## Проверки без Docker
 
@@ -97,6 +97,7 @@ pip install -e ".[dev]"
 ruff check .
 ruff format --check .
 pytest
+alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 
