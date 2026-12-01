@@ -24,7 +24,8 @@ Update, 2026-12-01: PR #29 commit `8bfb885` passed the Playwright smoke test loc
 on Windows Docker Desktop with SQLite: a synthetic user created an item, the backend
 container was restarted, and the item and authenticated session remained usable.
 The test then marked the item returned and verified its catalog visibility. This
-does not cover all cases in the matrix below. The previous browser 403 was reproduced
+also passed in [GitHub Actions](https://github.com/nurbo1-create/tabyl/actions/runs/46653954436).
+This does not cover all cases in the matrix below. The previous browser 403 was reproduced
 against a stale frontend; a fresh frontend completed registration successfully.
 
 | Area | Procedure and expected result | Status |
