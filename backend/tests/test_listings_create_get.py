@@ -194,7 +194,7 @@ def test_returned_listing_visible_only_to_author(app, author: TestClient) -> Non
     # Close it directly in storage: PATCH /status arrives with BE-06.
     store = app.state.listings_service._listings
     listing = store.get_listing(UUID(created["id"]))
-    store.add_listing(replace(listing, status="RETURNED"))
+    store.update_listing(replace(listing, status="RETURNED"))
 
     assert author.get(f"{LISTINGS}/{created['id']}").json()["status"] == "RETURNED"
     with make_client(app) as guest:
