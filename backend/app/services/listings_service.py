@@ -4,8 +4,8 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from uuid import UUID, uuid4
 
-from app.schemas.listings import ListingCreate, ListingStatus
-from app.services.storage import ListingRecord, ListingRepository
+from app.schemas.listings import Category, ListingCreate, ListingStatus, ListingType
+from app.services.storage import ListingFilter, ListingRecord, ListingRepository
 
 # Dates are entered by people in Kazakhstan (UTC+5); "today" is judged there.
 KZ_OFFSET = timedelta(hours=5)
@@ -65,3 +65,23 @@ class ListingsService:
         if listing.status != ListingStatus.ACTIVE and listing.owner_id != viewer_id:
             raise ListingNotFound
         return listing
+
+    def search_active(
+        self,
+        *,
+        q: str | None,
+        type: ListingType | None,
+        category: Category | None,
+        city: str | None,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[ListingRecord], int]:
+        """Public catalog: ACTIVE only, newest first (US-06, US-07)."""
+        where = ListingFilter(
+            status=ListingStatus.ACTIVE.value,
+            type=type.value if type else None,
+            category=category.value if category else None,
+            city=city,
+            q=q,
+        )
+        return self._listings.search_listings(where, (page - 1) * page_size, page_size)

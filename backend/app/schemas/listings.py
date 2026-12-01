@@ -7,7 +7,7 @@ Limits and contact formats mirror the frontend form
 import re
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Annotated, Self
+from typing import Annotated, Generic, Self, TypeVar
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
@@ -106,3 +106,15 @@ class ListingDetails(ListingSummary):
     contact_method: ContactMethod | None
     contact_value: str | None
     updated_at: datetime
+
+
+T = TypeVar("T")
+
+
+class Page(BaseModel, Generic[T]):
+    """Paginated response (master plan 5.2): items, total, page, page_size."""
+
+    items: list[T]
+    total: int
+    page: int
+    page_size: int
