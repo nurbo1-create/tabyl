@@ -1,0 +1,17 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms var(--ease-out);
+}
+
+.back:hover {
+  background: var(--color-surface-muted);
+}

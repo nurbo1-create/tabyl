@@ -1,0 +1,27 @@
+import type { Messages } from './kk'
+
+export const ru: Messages = {
+  'app.name': 'Tabyl',
+  'app.tagline': 'Потерянные и найденные вещи',
+  'a11y.skipToContent': 'Перейти к содержимому',
+  'nav.label': 'Главное меню',
+  'nav.menu': 'Меню',
+  'nav.catalog': 'Объявления',
+  'nav.newListing': 'Подать объявление',
+  'nav.myListings': 'Мои объявления',
+  'nav.login': 'Войти',
+  'nav.register': 'Регистрация',
+  'lang.label': 'Язык интерфейса',
+  'footer.note': 'Tabyl — учебный проект, MVP v0.1',
+  'page.inProgress': 'Эта страница в разработке.',
+  'catalog.title': 'Потерянные и найденные вещи',
+  'catalog.lead': 'Найдите потерянную вещь или сообщите о находке.',
+  'details.title': 'Объявление',
+  'login.title': 'Вход',
+  'register.title': 'Регистрация',
+  'newListing.title': 'Новое объявление',
+  'myListings.title': 'Мои объявления',
+  'notFound.title': 'Страница не найдена',
+  'notFound.lead': 'Ссылка неверна или страница удалена.',
+  'notFound.back': 'Вернуться к объявлениям',
+}

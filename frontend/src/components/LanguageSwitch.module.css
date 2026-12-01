@@ -1,0 +1,33 @@
+.switch {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.option {
+  min-width: 2.75rem;
+  min-height: 2rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out);
+}
+
+.option:hover {
+  color: var(--color-text-strong);
+}
+
+.option[aria-pressed='true'] {
+  background: var(--color-surface-muted);
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
