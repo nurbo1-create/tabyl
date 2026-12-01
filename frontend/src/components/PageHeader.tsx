@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 import styles from './PageHeader.module.css'
 
 export function PageHeader({ title, lead }: { title: string; lead?: ReactNode }) {
+  useDocumentTitle(title)
   return (
     <header className={styles.header}>
       <h1 className={styles.title}>{title}</h1>

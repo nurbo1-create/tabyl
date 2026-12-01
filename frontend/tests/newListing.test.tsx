@@ -199,4 +199,15 @@ describe('listing form rules', () => {
   it('computes today in Kazakhstan time', () => {
     expect(todayInKazakhstan(Date.parse('2026-11-30T20:00:00Z'))).toBe('2026-12-01')
   })
+
+  it('shows a translated file button and the chosen file name', async () => {
+    const user = userEvent.setup()
+    renderApp('/listings/new', 'kk', { user: TEST_USER, listings: fakeListingsApi() })
+    expect(screen.getByText('Фото таңдау')).toBeInTheDocument()
+    expect(screen.getByText('Файл таңдалмаған')).toBeInTheDocument()
+
+    await user.upload(screen.getByLabelText(/Фото/), new File(['x'], 'keys.png', { type: 'image/png' }))
+    expect(screen.getByText('keys.png')).toBeInTheDocument()
+    expect(screen.getByText('Басқа фото таңдау')).toBeInTheDocument()
+  })
 })

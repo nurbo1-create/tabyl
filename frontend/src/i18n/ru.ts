@@ -13,7 +13,6 @@ export const ru: Messages = {
   'nav.register': 'Регистрация',
   'lang.label': 'Язык интерфейса',
   'footer.note': 'Tabyl — учебный проект, MVP v0.1',
-  'page.inProgress': 'Эта страница в разработке.',
   'catalog.title': 'Потерянные и найденные вещи',
   'catalog.lead': 'Найдите потерянную вещь или сообщите о находке.',
   'details.title': 'Объявление',
@@ -156,4 +155,8 @@ export const ru: Messages = {
   'myListings.returnedNotice': '«{title}» отмечено как возвращённое владельцу.',
   'myListings.returnedHint': 'Не показывается в каталоге',
   'myListings.error.status': 'Не удалось изменить статус. Попробуйте ещё раз.',
+  'form.photoChoose': 'Выбрать фото',
+  'form.photoChange': 'Выбрать другое фото',
+  'form.photoNone': 'Файл не выбран',
+  
 }

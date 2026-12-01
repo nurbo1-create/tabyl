@@ -12,7 +12,6 @@ export const kk = {
   'nav.register': 'Тіркелу',
   'lang.label': 'Интерфейс тілі',
   'footer.note': 'Tabyl — оқу жобасы, MVP v0.1',
-  'page.inProgress': 'Бұл бет әзірленуде.',
   'catalog.title': 'Жоғалған және табылған заттар',
   'catalog.lead':
     'Жоғалған затыңызды іздеңіз немесе тапқан затыңыз туралы хабарлаңыз.',
@@ -156,6 +155,10 @@ export const kk = {
   'myListings.returnedNotice': '«{title}» иесіне қайтарылды деп белгіленді.',
   'myListings.returnedHint': 'Каталогта көрсетілмейді',
   'myListings.error.status': 'Күйді өзгерту мүмкін болмады. Қайталап көріңіз.',
+  'form.photoChoose': 'Фото таңдау',
+  'form.photoChange': 'Басқа фото таңдау',
+  'form.photoNone': 'Файл таңдалмаған',
+  
 } as const
 
 export type MessageKey = keyof typeof kk
