@@ -1,5 +1,21 @@
 # Tabyl: QA matrix and release checklist
 
+## Local recheck — 2026-12-03 (UTC+05)
+
+On PR #29 base commit `4192d99` plus the CSRF-wait test change in this commit,
+the real frontend and backend were started in an isolated Compose project on
+ports 15173/18080 because port 8000 was occupied. Backend health returned HTTP
+200. Playwright 1.56.1: **PASS**, 1 test (registration, listing creation,
+search and return). This run did not restart the backend: SQLite persistence
+for this particular run is **NOT RUN**. A first run exposed a registration
+race before the CSRF cookie was available (403); the repeated run passed after
+the test waited for that cookie. A separate first attempt used an invalid Vite
+host and timed out; it does not establish an application failure.
+
+Trivy 0.58.2 gated scan: **FAIL**, two fixable HIGH findings; see
+[Trivy follow-up](security/trivy-follow-up.md). GitHub Actions for the latest
+PR head: **NOT RUN / unconfirmed** as no corresponding run was returned.
+
 Owner: DevOps / QA. Record the exact commit, environment, date and evidence for each run. Use synthetic data only. PASS applies only to the stated check and revision, not to the entire MVP. Re-run after relevant changes.
 
 ## Recorded checks — 2026-12-01

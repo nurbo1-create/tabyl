@@ -7,6 +7,8 @@ test('registration, listing, search and return using the real API', async ({ pag
   const email = `e2e-${unique}@example.com`
   const password = 'ExamplePassword123!'
   await page.goto('/register')
+  // The initial session request supplies the CSRF cookie needed for registration.
+  await expect.poll(async () => (await page.context().cookies()).some(cookie => cookie.name === 'tabyl_csrf')).toBe(true)
   await page.locator('#register-display-name').fill('Test Student')
   await page.locator('#register-email').fill(email)
   await page.locator('#register-password').fill(password)
