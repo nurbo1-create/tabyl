@@ -1,7 +1,14 @@
 // Хабарландырулар API: каталог, толық бет, жасау, фото жүктеу, «Менің хабарландыруларым», мәртебе.
 
 import { buildQuery, requestJson } from './http'
-import type { ListingDetails, ListingQuery, ListingSummary, NewListingInput, Page } from './types'
+import type {
+  ListingDetails,
+  ListingMatch,
+  ListingQuery,
+  ListingSummary,
+  NewListingInput,
+  Page,
+} from './types'
 
 /** Нақты backend те, mock та осы әдістерді іске асырады. */
 export interface ListingsApi {
@@ -13,6 +20,10 @@ export interface ListingsApi {
   mine(query: Pick<ListingQuery, 'page' | 'page_size'>, signal?: AbortSignal): Promise<Page<ListingSummary>>
   /** PATCH /listings/{id}/status: тек автор, ACTIVE → RETURNED. */
   markReturned(id: string): Promise<ListingDetails>
+  /** GET /listings/cities: белсенді хабарландырулары бар қалалар, әліпби бойынша. */
+  cities(signal?: AbortSignal): Promise<string[]>
+  /** GET /listings/{id}/matches: Smart Matching, ең көбі 5 ұқсас хабарландыру. */
+  matches(id: string, signal?: AbortSignal): Promise<ListingMatch[]>
 }
 
 export const httpListingsApi: ListingsApi = {
@@ -44,4 +55,7 @@ export const httpListingsApi: ListingsApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'RETURNED' }),
     }),
+  cities: (signal) => requestJson<string[]>('/listings/cities', { signal }),
+  matches: (id, signal) =>
+    requestJson<ListingMatch[]>(`/listings/${encodeURIComponent(id)}/matches`, { signal }),
 }

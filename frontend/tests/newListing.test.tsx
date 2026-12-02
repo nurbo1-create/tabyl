@@ -23,6 +23,7 @@ function created(input: NewListingInput): ListingDetails {
     contact_method: input.contact_consent ? (input.contact_method ?? null) : null,
     contact_value: input.contact_consent ? (input.contact_value ?? null) : null,
     ...input,
+    color: input.color ?? null,
   }
 }
 

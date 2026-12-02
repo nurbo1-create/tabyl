@@ -5,7 +5,7 @@ import type { ChangeEvent, FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApi } from '../api/ApiProvider'
 import { ApiError } from '../api/errors'
-import { CATEGORIES, CONTACT_METHODS, LISTING_TYPES, PHOTO_TYPES } from '../api/types'
+import { CATEGORIES, COLORS, CONTACT_METHODS, LISTING_TYPES, PHOTO_TYPES } from '../api/types'
 import { describedBy, FormField } from '../components/FormField'
 import { PageHeader } from '../components/PageHeader'
 import {
@@ -208,6 +208,23 @@ export function NewListingPage() {
               {CATEGORIES.map((category) => (
                 <option key={category} value={category}>
                   {t(`category.${category}`)}
+                </option>
+              ))}
+            </select>
+          </FormField>
+
+          {/* Түс міндетті емес, бірақ Smart Matching пен түс сүзгісі үшін пайдалы (ЗЖ 5, WBS 1.4.2). */}
+          <FormField id="listing-color" label={t('form.color')} optionalLabel={t('form.optional')}>
+            <select
+              id="listing-color"
+              name="color"
+              value={values.color}
+              onChange={(event) => set('color', event.target.value as ListingFormValues['color'])}
+            >
+              <option value="">{t('form.chooseColor')}</option>
+              {COLORS.map((color) => (
+                <option key={color} value={color}>
+                  {t(`color.${color}`)}
                 </option>
               ))}
             </select>
