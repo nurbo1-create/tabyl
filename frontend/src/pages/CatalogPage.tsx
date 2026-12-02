@@ -37,13 +37,17 @@ export function CatalogPage() {
     listings.list({ ...filters, page, page_size: CATALOG_PAGE_SIZE }, signal),
   )
 
+  // Қала сүзгісінің тізімі: тек белсенді хабарландырулары бар қалалар.
+  const { state: citiesState } = useAsync('catalog:cities', (signal) => listings.cities(signal))
+  const cities = citiesState.status === 'success' ? citiesState.data : []
+
   // Сүзгілерді URL-ге жазамыз: бетті жаңартқанда немесе сілтемемен бөліскенде сақталады.
   const applyFilters = (next: ListingFilters) => setSearch(filtersToSearch(next))
 
   return (
     <>
       <PageHeader title={t('catalog.title')} lead={t('catalog.lead')} />
-      <FilterBar value={filters} onChange={applyFilters} />
+      <FilterBar value={filters} cities={cities} onChange={applyFilters} />
 
       {state.status === 'loading' ? <LoadingGrid /> : null}
 
@@ -53,7 +57,7 @@ export function CatalogPage() {
       {state.status === 'success' && state.data.items.length === 0 && filtered ? (
         <EmptyState
           action={
-            <button type="button" className={emptyStyles.action} onClick={() => applyFilters({})}>
+            <button type="button" className={emptyStyles.action} onClick={() => applyFilters({ sort: filters.sort })}>
               {t('filters.reset')}
             </button>
           }

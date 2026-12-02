@@ -30,7 +30,9 @@ describe('catalog filters', () => {
 
     await userEvent.click(screen.getByRole('radio', { name: 'Потеряно' }))
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Категория' }), 'DOCUMENTS')
-    await userEvent.type(screen.getByRole('combobox', { name: 'Город' }), 'Астана{Enter}')
+    // Город выбирается из списка городов с объявлениями (GET /listings/cities).
+    await screen.findByRole('option', { name: 'Астана' })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Город' }), 'Астана')
 
     expect(router.state.location.search).toBe('?type=LOST&category=DOCUMENTS&city=%D0%90%D1%81%D1%82%D0%B0%D0%BD%D0%B0')
     const cards = await screen.findAllByRole('article')
@@ -79,6 +81,50 @@ describe('catalog filters', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Вперёд' }))
     expect(router.state.location.search).toBe('?type=FOUND&page=2')
     expect(await screen.findAllByRole('article')).toHaveLength(found - 12)
+  })
+})
+
+describe('colour, date and sort filters (Lab 5, WBS 1.4.2)', () => {
+  it('filters by colour from the swatches', async () => {
+    const { router } = renderApp('/', 'ru')
+    await screen.findAllByRole('article')
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Чёрный' }))
+
+    expect(router.state.location.search).toBe('?color=BLACK')
+    const cards = await screen.findAllByRole('article')
+    const expected = active.filter((item) => item.color === 'BLACK')
+    expect(cards).toHaveLength(Math.min(12, expected.length))
+    for (const card of cards) expect(within(card).getByText('Чёрный')).toBeInTheDocument()
+  })
+
+  it('sends the date range and sort order to the API', async () => {
+    const list = vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, page_size: 12 })
+    const listings: ListingsApi = fakeListingsApi({ list })
+    renderApp('/?date_from=2026-11-01&date_to=2026-11-20&sort=event_date&color=RED', 'ru', {
+      listings,
+    })
+    await screen.findByText('По этим фильтрам ничего не найдено.')
+    expect(list).toHaveBeenCalledWith(
+      {
+        color: 'RED',
+        date_from: '2026-11-01',
+        date_to: '2026-11-20',
+        sort: 'event_date',
+        page: 1,
+        page_size: 12,
+      },
+      expect.any(AbortSignal),
+    )
+    expect(screen.getByLabelText('Дата, с')).toHaveValue('2026-11-01')
+    expect(screen.getByRole('combobox', { name: 'Сортировка' })).toHaveValue('event_date')
+  })
+
+  it('drops invalid values and swaps a reversed date range', () => {
+    const filters = readFilters(
+      new URLSearchParams('color=PINK&date_from=2026-11-20&date_to=2026-11-01&sort=random'),
+    )
+    expect(filters).toEqual({ date_from: '2026-11-01', date_to: '2026-11-20' })
   })
 })
 

@@ -108,7 +108,9 @@
 | `type` | `LOST` \| `FOUND` |
 | `title` | string |
 | `category` | Category |
+| `color` | Color \| null |
 | `city` | string |
+| `event_date` | date \| null |
 | `status` | `ACTIVE` \| `RETURNED` |
 | `photo_url` | string \| null — `/media/<uuid>.<jpg\|png\|webp>` |
 | `created_at` | datetime |
@@ -121,7 +123,6 @@
 |---|---|
 | `description` | string |
 | `approximate_location` | string \| null |
-| `event_date` | date \| null |
 | `contact_method` | `PHONE` \| `EMAIL` \| `TELEGRAM` \| null |
 | `contact_value` | string \| null |
 | `updated_at` | datetime |
@@ -142,6 +143,8 @@
 | `type` | `LOST`, `FOUND` |
 | `status` | `ACTIVE`, `RETURNED` |
 | `category` | `DOCUMENTS`, `ELECTRONICS`, `KEYS`, `CLOTHING`, `PETS`, `ACCESSORIES`, `OTHER` |
+| `color` | `BLACK`, `WHITE`, `GRAY`, `RED`, `BLUE`, `GREEN`, `YELLOW`, `BROWN`, `OTHER`; необязательно |
+| `sort` | `newest` (по умолчанию, по `created_at`), `event_date` (по дате события, без даты — в конце) |
 | `contact_method` | `PHONE`, `EMAIL`, `TELEGRAM` |
 | `title` | 3–120 |
 | `description` | 10–2000 |
@@ -220,14 +223,17 @@ Set-Cookie: tabyl_csrf=<new token>; Path=/; SameSite=lax; Secure
 > Порядок маршрутов: `GET /listings/mine` объявлен **до** `GET /listings/{listing_id}` (5.2).
 
 #### `GET /listings` 🔓 → `200 Page<ListingSummary>`
-Публичный каталог: **только `ACTIVE`**, новые сверху (`created_at` по убыванию).
+Публичный каталог: **только `ACTIVE`**, по умолчанию новые сверху (`created_at` по убыванию).
 
 | Параметр | Поведение |
 |---|---|
-| `q` | подстрока в `title` **или** `description`, без учёта регистра (кириллица и казахский тоже) |
+| `q` | подстрока в `title`, `description` **или** `approximate_location` (место), без учёта регистра (кириллица и казахский тоже) |
 | `type` | `LOST` / `FOUND` |
 | `category` | значение Category |
-| `city` | **точное** совпадение без учёта регистра и пробелов по краям (`АСТАНА` = `Астана`, но `Аста` ≠ `Астана`) |
+| `color` | значение Color |
+| `city` | **точное** совпадение без учёта регистра и пробелов по краям (`АСТАНА` = `Астана`, но `Аста` ≠ `Астана`); список — `GET /listings/cities` |
+| `date_from`, `date_to` | `YYYY-MM-DD`, границы `event_date` включительно; объявления без даты при этом не попадают. `date_from` > `date_to` → `422` |
+| `sort` | `newest` \| `event_date` |
 | `page`, `page_size` | см. 2.5 |
 
 Пустые `q`/`city` игнорируются; фильтры комбинируются через И. Ничего не найдено → `200` с пустым `items`.
@@ -253,6 +259,12 @@ GET /api/v1/listings?q=ключи&type=LOST&page=1&page_size=20
   "page": 1,
   "page_size": 20
 }
+```
+
+#### `GET /listings/cities` 🔓 → `200 string[]`
+Города, в которых есть `ACTIVE` объявления, по алфавиту. Нужен для выпадающего списка в фильтре.
+```json
+["Алматы", "Астана", "Қарағанды", "Шымкент"]
 ```
 
 #### `POST /listings` 🔐 🛡 → `201 ListingDetails`
@@ -303,6 +315,28 @@ GET /api/v1/listings?q=ключи&type=LOST&page=1&page_size=20
 
 #### `GET /listings/mine` 🔐 → `200 Page<ListingSummary>`
 Свои объявления, **и `ACTIVE`, и `RETURNED`**, новые сверху; параметры `page`, `page_size`. Без сессии → `401`.
+
+#### `GET /listings/{listing_id}/matches` 🔓 → `200 ListingMatch[]`
+Smart Matching (ЗЖ 5, WBS 1.5; SoW D-02; UAT-06) — правила, без ИИ. Для объявления ищутся объявления **противоположного типа** (LOST ↔ FOUND), только `ACTIVE`, других авторов. Баллы:
+
+| Признак | Баллы |
+|---|---|
+| та же категория | 40 |
+| тот же цвет | 20 |
+| тот же город | 15 |
+| даты события не дальше 7 дней | 15 |
+| общее слово в заголовке (от 4 букв) | 10 |
+
+Показываются до 5 совпадений с баллом **≥ 50**, лучшие первыми. Видимость — как у `GET /listings/{listing_id}` (иначе `404`). Совпадение — только подсказка, решение принимают люди.
+```json
+[
+  {
+    "listing": { "id": "…", "type": "FOUND", "title": "Қара рюкзак табылды", "category": "ACCESSORIES", "color": "BLACK", "city": "Астана", "event_date": "2026-11-20", "status": "ACTIVE", "photo_url": "/media/….png", "created_at": "2026-11-21T09:00:00Z" },
+    "score": 100,
+    "reasons": ["category", "color", "city", "date", "words"]
+  }
+]
+```
 
 #### `PATCH /listings/{listing_id}/status` 🔐 🛡 → `200 ListingDetails`
 ```json

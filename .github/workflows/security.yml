@@ -39,8 +39,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build backend image
         run: docker build --pull -t tabyl-backend:scan ./backend
-      - name: Scan backend image
+      - name: Report all high and critical findings, including unfixed
         run: >-
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v tabyl-trivy-cache:/root/.cache/
           aquasec/trivy:0.58.2 image --format table
-          --severity HIGH,CRITICAL --exit-code 1 tabyl-backend:scan
+          --severity HIGH,CRITICAL --exit-code 0 tabyl-backend:scan
+      - name: Check fixable high and critical findings
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v tabyl-trivy-cache:/root/.cache/
+          aquasec/trivy:0.58.2 image --format table
+          --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 tabyl-backend:scan

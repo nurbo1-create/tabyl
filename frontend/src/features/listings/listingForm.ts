@@ -1,7 +1,7 @@
 // Жаңа хабарландыру формасы: мәндер, браузердегі тексерулер және API денесіне түрлендіру.
 
 import { PHOTO_MAX_BYTES, PHOTO_TYPES } from '../../api/types'
-import type { Category, ContactMethod, ListingType, NewListingInput } from '../../api/types'
+import type { Category, Color, ContactMethod, ListingType, NewListingInput } from '../../api/types'
 import type { MessageKey } from '../../i18n/kk'
 import { contactHref } from './contactHref'
 
@@ -9,6 +9,7 @@ export interface ListingFormValues {
   type: ListingType
   title: string
   category: Category | ''
+  color: Color | ''
   description: string
   city: string
   approximate_location: string
@@ -27,6 +28,7 @@ export const EMPTY_LISTING_FORM: ListingFormValues = {
   type: 'LOST',
   title: '',
   category: '',
+  color: '',
   description: '',
   city: '',
   approximate_location: '',
@@ -107,6 +109,7 @@ export function toNewListingInput(values: ListingFormValues): NewListingInput {
     city: values.city.trim(),
     contact_consent: values.contact_consent,
   }
+  if (values.color) input.color = values.color
   const place = values.approximate_location.trim()
   if (place) input.approximate_location = place
   if (values.event_date) input.event_date = values.event_date

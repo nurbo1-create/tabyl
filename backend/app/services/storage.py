@@ -52,12 +52,14 @@ class ListingRecord:
     photo_path: str | None
     created_at: datetime
     updated_at: datetime
+    color: str | None = None  # Color value; added in migration 0002
 
 
 @dataclass(frozen=True)
 class ListingFilter:
-    """Catalog query. Text matching is case-insensitive; ``q`` is a substring of title or
-    description, ``city`` an exact match."""
+    """Catalog query. Text matching is case-insensitive; ``q`` is a substring of title,
+    description or approximate location, ``city`` an exact match. ``date_from``/``date_to``
+    bound ``event_date`` inclusively. ``sort`` is ``newest`` or ``event_date``."""
 
     status: str | None = None
     owner_id: UUID | None = None
@@ -65,6 +67,10 @@ class ListingFilter:
     category: str | None = None
     city: str | None = None
     q: str | None = None
+    color: str | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    sort: str = "newest"
 
 
 class EmailTakenError(Exception):
@@ -90,7 +96,11 @@ class ListingRepository(Protocol):
     def search_listings(
         self, where: ListingFilter, offset: int, limit: int
     ) -> tuple[list[ListingRecord], int]:
-        """Matching listings, newest first, plus the total count before paging."""
+        """Matching listings in ``where.sort`` order, plus the total count before paging."""
+        ...
+
+    def list_cities(self, status: str) -> list[str]:
+        """Distinct cities of listings with ``status``, alphabetically."""
         ...
 
 
@@ -162,8 +172,25 @@ class InMemoryStore(UserRepository, SessionRepository, ListingRepository):
             and (where.owner_id is None or item.owner_id == where.owner_id)
             and (where.type is None or item.type == where.type)
             and (where.category is None or item.category == where.category)
+            and (where.color is None or item.color == where.color)
             and (city is None or item.city.casefold() == city)
-            and (q is None or q in item.title.casefold() or q in item.description.casefold())
+            and (
+                where.date_from is None or (item.event_date and item.event_date >= where.date_from)
+            )
+            and (where.date_to is None or (item.event_date and item.event_date <= where.date_to))
+            and (
+                q is None
+                or q in item.title.casefold()
+                or q in item.description.casefold()
+                or q in (item.approximate_location or "").casefold()
+            )
         ]
         matches.sort(key=lambda item: (item.created_at, str(item.id)), reverse=True)
+        if where.sort == "event_date":
+            # Listings without a date go last; stable sort keeps newest-first inside a day.
+            matches.sort(key=lambda item: item.event_date or date.min, reverse=True)
         return matches[offset : offset + limit], len(matches)
+
+    def list_cities(self, status: str) -> list[str]:
+        cities = {item.city for item in self._listings.values() if item.status == status}
+        return sorted(cities, key=str.casefold)
