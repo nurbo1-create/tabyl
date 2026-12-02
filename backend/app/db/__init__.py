@@ -98,7 +98,8 @@ class SQLiteStore(UserRepository, SessionRepository, ListingRepository):
     def search_listings(
         self, where: ListingFilter, offset: int, limit: int
     ) -> tuple[list[ListingRecord], int]:
-        filters = [
+        filters = [Listing.deleted_at.is_(None)]  # soft-deleted listings are never listed
+        filters += [
             column == value
             for column, value in (
                 (Listing.status, where.status),
@@ -136,7 +137,11 @@ class SQLiteStore(UserRepository, SessionRepository, ListingRepository):
             return [_read_record(ListingRecord, row) for row in db.scalars(page)], total
 
     def list_cities(self, status: str) -> list[str]:
-        statement = select(Listing.city).where(Listing.status == status).distinct()
+        statement = (
+            select(Listing.city)
+            .where(Listing.status == status, Listing.deleted_at.is_(None))
+            .distinct()
+        )
         with self._sessions() as db:
             return sorted(db.scalars(statement), key=str.casefold)
 

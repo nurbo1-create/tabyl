@@ -114,6 +114,18 @@ export interface NewListingInput {
   contact_value?: string
 }
 
+/**
+ * PATCH /listings/{id} денесі (FR-16): POST өрістерінің кез келген бөлігі.
+ * Бос қалдырылған міндетті емес өрістер `null` болып жіберіледі, сонда сервер оларды тазалайды.
+ */
+export type ListingUpdateInput = Partial<
+  Omit<NewListingInput, 'color' | 'approximate_location' | 'event_date'>
+> & {
+  color?: Color | null
+  approximate_location?: string | null
+  event_date?: string | null
+}
+
 // Фото шектеулері: ең көбі 5 МБ, тек JPEG, PNG немесе WebP (сервер де тексереді).
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const

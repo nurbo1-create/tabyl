@@ -46,7 +46,15 @@ export function ListingDetailsPage() {
 
       {created && state.status === 'success' ? (
         <p className={styles.notice} role="status" data-tone={created.photoFailed ? 'warning' : 'success'}>
-          {t(created.photoFailed ? 'details.photoFailed' : 'details.created')}
+          {t(
+            created.updated
+              ? created.photoFailed
+                ? 'details.updatedPhotoFailed'
+                : 'details.updated'
+              : created.photoFailed
+                ? 'details.photoFailed'
+                : 'details.created',
+          )}
         </p>
       ) : null}
 

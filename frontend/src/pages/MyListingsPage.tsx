@@ -34,6 +34,8 @@ export function MyListingsPage() {
   const page = readPage(search)
   // Жүктелгеннен кейін осы бетте өзгерген хабарландырулар (мәртебе PATCH жауаптары).
   const [updated, setUpdated] = useState<Record<string, ListingSummary>>({})
+  // Осы бетте жойылған хабарландырулар (DELETE жауабы): тізімнен бірден алып тастаймыз.
+  const [deleted, setDeleted] = useState<Set<string>>(() => new Set())
   const [notice, setNotice] = useState<string | null>(null)
 
   const { state, retry } = useAsync(`mine:${user?.id}:${page}`, (signal) =>
@@ -52,6 +54,13 @@ export function MyListingsPage() {
     setNotice(t('myListings.returnedNotice', { title: listing.title }))
   }
 
+  const onDeleted = (listing: ListingSummary) => {
+    setDeleted((prev) => new Set(prev).add(listing.id))
+    setNotice(t('myListings.deletedNotice', { title: listing.title }))
+  }
+
+  const visible = state.status === 'success' ? state.data.items.filter((i) => !deleted.has(i.id)) : []
+
   return (
     <>
       <PageHeader title={t('myListings.title')} lead={t('myListings.lead')} />
@@ -64,7 +73,7 @@ export function MyListingsPage() {
 
       {state.status === 'error' && !unauthorized ? <ErrorState error={state.error} onRetry={retry} /> : null}
 
-      {state.status === 'success' && state.data.items.length === 0 ? (
+      {state.status === 'success' && visible.length === 0 ? (
         <EmptyState
           action={
             <Link to="/listings/new" className={emptyStyles.action}>
@@ -76,14 +85,15 @@ export function MyListingsPage() {
         </EmptyState>
       ) : null}
 
-      {state.status === 'success' && state.data.items.length > 0 ? (
+      {state.status === 'success' && visible.length > 0 ? (
         <>
           <ul className={styles.list}>
-            {state.data.items.map((item) => (
+            {visible.map((item) => (
               <li key={item.id}>
                 <MyListingRow
                   listing={updated[item.id] ?? item}
                   onReturned={onReturned}
+                  onDeleted={onDeleted}
                   onUnauthorized={sessionExpired}
                 />
               </li>
@@ -100,25 +110,31 @@ export function MyListingsPage() {
   )
 }
 
-/** Бір хабарландыру жолы. «Қайтарылды» алдымен растауды сұрайды, кездейсоқ басудан сақтау үшін. */
+/**
+ * Бір хабарландыру жолы: «Өңдеу», «Қайтарылды» және «Жою» (FR-16).
+ * «Қайтарылды» мен «Жою» алдымен растауды сұрайды, кездейсоқ басудан сақтау үшін.
+ */
 function MyListingRow({
   listing,
   onReturned,
+  onDeleted,
   onUnauthorized,
 }: {
   listing: ListingSummary
   onReturned: (listing: ListingSummary) => void
+  onDeleted: (listing: ListingSummary) => void
   onUnauthorized: () => void
 }) {
   const { t, locale } = useI18n()
   const { listings } = useApi()
-  const [confirming, setConfirming] = useState(false)
+  const [confirming, setConfirming] = useState<'return' | 'delete' | null>(null)
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   const confirmRef = useRef<HTMLButtonElement>(null)
-  const startRef = useRef<HTMLButtonElement>(null)
+  const returnRef = useRef<HTMLButtonElement>(null)
+  const deleteRef = useRef<HTMLButtonElement>(null)
   const returned = listing.status === 'RETURNED'
-  const questionId = `return-question-${listing.id}`
+  const questionId = `confirm-question-${listing.id}`
 
   // Растау ашылғанда фокус «Иә» батырмасына көшеді (пернетақтамен ыңғайлы).
   useEffect(() => {
@@ -126,17 +142,24 @@ function MyListingRow({
   }, [confirming])
 
   const cancel = () => {
-    setConfirming(false)
-    requestAnimationFrame(() => startRef.current?.focus())
+    const back = confirming === 'delete' ? deleteRef : returnRef
+    setConfirming(null)
+    setFailed(false)
+    requestAnimationFrame(() => back.current?.focus())
   }
 
-  // Растау: серверге PATCH /status жібереміз. Тек автор өзгерте алады, басқаға сервер 403 қайтарады.
+  // Растау: «Қайтарылды» → PATCH /status, «Жою» → DELETE. Тек автор; басқаға сервер 403 қайтарады.
   const confirm = async () => {
     setSaving(true)
     setFailed(false)
     try {
+      if (confirming === 'delete') {
+        await listings.remove(listing.id)
+        onDeleted(listing)
+        return
+      }
       const result = await listings.markReturned(listing.id)
-      setConfirming(false)
+      setConfirming(null)
       onReturned({ ...listing, status: result.status })
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -148,6 +171,8 @@ function MyListingRow({
       setSaving(false)
     }
   }
+
+  const deleting = confirming === 'delete'
 
   return (
     <article className={styles.row} data-status={listing.status}>
@@ -179,46 +204,66 @@ function MyListingRow({
         </p>
       </div>
 
-      {!returned ? (
-        <div className={styles.actions}>
-          {confirming ? (
-            <div className={styles.confirm} role="group" aria-labelledby={questionId}>
-              <p id={questionId} className={styles.question}>
-                {t('myListings.confirmQuestion')}
-              </p>
-              <div className={styles.confirmButtons}>
-                <button
-                  ref={confirmRef}
-                  type="button"
-                  className={styles.primary}
-                  onClick={confirm}
-                  disabled={saving}
-                >
-                  {t(saving ? 'myListings.saving' : 'myListings.confirm')}
-                </button>
-                <button type="button" className={styles.secondary} onClick={cancel} disabled={saving}>
-                  {t('myListings.cancel')}
-                </button>
-              </div>
-              {failed ? (
-                <p className={styles.error} role="alert">
-                  {t('myListings.error.status')}
-                </p>
-              ) : null}
+      <div className={styles.actions}>
+        {confirming ? (
+          <div className={styles.confirm} role="group" aria-labelledby={questionId}>
+            <p id={questionId} className={styles.question}>
+              {t(deleting ? 'myListings.deleteQuestion' : 'myListings.confirmQuestion')}
+            </p>
+            <div className={styles.confirmButtons}>
+              <button
+                ref={confirmRef}
+                type="button"
+                className={deleting ? styles.danger : styles.primary}
+                onClick={confirm}
+                disabled={saving}
+              >
+                {deleting
+                  ? t(saving ? 'myListings.deleting' : 'myListings.deleteConfirm')
+                  : t(saving ? 'myListings.saving' : 'myListings.confirm')}
+              </button>
+              <button type="button" className={styles.secondary} onClick={cancel} disabled={saving}>
+                {t('myListings.cancel')}
+              </button>
             </div>
-          ) : (
-            <button
-              ref={startRef}
-              type="button"
+            {failed ? (
+              <p className={styles.error} role="alert">
+                {t(deleting ? 'myListings.error.delete' : 'myListings.error.status')}
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <div className={styles.buttons}>
+            <Link
+              to={`/listings/${listing.id}/edit`}
               className={styles.secondary}
-              onClick={() => setConfirming(true)}
-              aria-label={`${t('myListings.markReturned')}: ${listing.title}`}
+              aria-label={`${t('myListings.edit')}: ${listing.title}`}
             >
-              {t('myListings.markReturned')}
+              {t('myListings.edit')}
+            </Link>
+            {!returned ? (
+              <button
+                ref={returnRef}
+                type="button"
+                className={styles.secondary}
+                onClick={() => setConfirming('return')}
+                aria-label={`${t('myListings.markReturned')}: ${listing.title}`}
+              >
+                {t('myListings.markReturned')}
+              </button>
+            ) : null}
+            <button
+              ref={deleteRef}
+              type="button"
+              className={styles.dangerOutline}
+              onClick={() => setConfirming('delete')}
+              aria-label={`${t('myListings.delete')}: ${listing.title}`}
+            >
+              {t('myListings.delete')}
             </button>
-          )}
-        </div>
-      ) : null}
+          </div>
+        )}
+      </div>
     </article>
   )
 }

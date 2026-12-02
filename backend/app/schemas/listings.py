@@ -104,6 +104,29 @@ class ListingCreate(BaseModel):
         return self
 
 
+class ListingUpdate(BaseModel):
+    """PATCH /listings/{id} body (FR-16): any subset of the POST fields.
+
+    The merged result is validated with exactly the same rules as ListingCreate
+    (lengths, consent, contact format, date not in the future). Setting
+    ``contact_consent`` to false without sending the contact clears it.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: ListingType | None = None
+    title: _text(3, 120) | None = None
+    category: Category | None = None
+    color: Color | None = None
+    description: _text(10, 2000) | None = None
+    city: _text(2, 100) | None = None
+    approximate_location: _text(0, 200) | None = None
+    event_date: date | None = None
+    contact_consent: bool | None = None
+    contact_method: ContactMethod | None = None
+    contact_value: _text(3, 100) | None = None
+
+
 class StatusUpdate(BaseModel):
     """PATCH /listings/{id}/status body. The only allowed transition is ACTIVE -> RETURNED."""
 

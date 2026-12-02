@@ -64,6 +64,8 @@ export function fakeListingsApi(overrides: Partial<ListingsApi> = {}): ListingsA
     create: unexpected('create'),
     uploadPhoto: unexpected('uploadPhoto'),
     mine: unexpected('mine'),
+    update: unexpected('update'),
+    remove: unexpected('remove'),
     markReturned: unexpected('markReturned'),
     // Сүзгідегі қалалар тізімі мен ұқсас хабарландырулар әдепкіде бос.
     cities: vi.fn().mockResolvedValue([]),

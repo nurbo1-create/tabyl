@@ -53,6 +53,8 @@ class ListingRecord:
     created_at: datetime
     updated_at: datetime
     color: str | None = None  # Color value; added in migration 0002
+    # Soft delete (FR-16, #40): set when the author deletes the listing; the row stays.
+    deleted_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -168,7 +170,8 @@ class InMemoryStore(UserRepository, SessionRepository, ListingRepository):
         matches = [
             item
             for item in list(self._listings.values())
-            if (where.status is None or item.status == where.status)
+            if item.deleted_at is None  # soft-deleted listings are never listed
+            and (where.status is None or item.status == where.status)
             and (where.owner_id is None or item.owner_id == where.owner_id)
             and (where.type is None or item.type == where.type)
             and (where.category is None or item.category == where.category)
@@ -192,5 +195,9 @@ class InMemoryStore(UserRepository, SessionRepository, ListingRepository):
         return matches[offset : offset + limit], len(matches)
 
     def list_cities(self, status: str) -> list[str]:
-        cities = {item.city for item in self._listings.values() if item.status == status}
+        cities = {
+            item.city
+            for item in self._listings.values()
+            if item.status == status and item.deleted_at is None
+        }
         return sorted(cities, key=str.casefold)

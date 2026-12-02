@@ -5,12 +5,15 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta
 from uuid import UUID, uuid4
 
+from pydantic import ValidationError
+
 from app.schemas.listings import (
     Category,
     Color,
     ListingCreate,
     ListingStatus,
     ListingType,
+    ListingUpdate,
     SortOrder,
 )
 from app.services.matching import Match, best_matches
@@ -34,6 +37,30 @@ class ListingNotFound(Exception):
 
 class NotListingOwner(Exception):
     pass
+
+
+class InvalidListingUpdate(Exception):
+    """The listing after applying a PATCH breaks a ListingCreate rule."""
+
+    def __init__(self, errors: list) -> None:
+        super().__init__("invalid listing update")
+        self.errors = errors
+
+
+# Fields a PATCH may change; status, owner, photo and dates are not editable here.
+EDITABLE_FIELDS = (
+    "type",
+    "title",
+    "category",
+    "color",
+    "description",
+    "city",
+    "approximate_location",
+    "event_date",
+    "contact_consent",
+    "contact_method",
+    "contact_value",
+)
 
 
 class ListingsService:
@@ -78,7 +105,7 @@ class ListingsService:
         Everyone else gets "not found", so closed listings do not leak.
         """
         listing = self._listings.get_listing(listing_id)
-        if listing is None:
+        if listing is None or listing.deleted_at is not None:  # soft-deleted = gone (#40)
             raise ListingNotFound
         if listing.status != ListingStatus.ACTIVE and listing.owner_id != viewer_id:
             raise ListingNotFound
@@ -163,3 +190,56 @@ class ListingsService:
         updated = replace(listing, photo_path=photo_path, updated_at=self._now())
         self._listings.update_listing(updated)
         return updated, listing.photo_path
+
+    def update(self, listing_id: UUID, user_id: UUID, patch: ListingUpdate) -> ListingRecord:
+        """Edit my listing (FR-16, #40). Author only, same rules as on creation."""
+        listing = self.require_owned(listing_id, user_id)
+        changes = patch.model_dump(exclude_unset=True)
+        if not changes:
+            return listing
+        current = {name: getattr(listing, name) for name in EDITABLE_FIELDS}
+        merged = {**current, **changes}
+        if changes.get("contact_consent") is False:
+            # Withdrawing consent removes the published contact unless it is sent explicitly.
+            if "contact_method" not in changes:
+                merged["contact_method"] = None
+            if "contact_value" not in changes:
+                merged["contact_value"] = None
+        try:
+            data = ListingCreate.model_validate(merged)
+        except ValidationError as exc:
+            raise InvalidListingUpdate(exc.errors()) from None
+        if "event_date" in changes and data.event_date:
+            if data.event_date > self.today_in_kazakhstan():
+                raise EventDateInFuture
+        consent = data.contact_consent
+        updated = replace(
+            listing,
+            type=data.type.value,
+            title=data.title,
+            category=data.category.value,
+            color=data.color.value if data.color else None,
+            description=data.description,
+            city=data.city,
+            approximate_location=data.approximate_location,
+            event_date=data.event_date,
+            contact_consent=consent,
+            contact_method=data.contact_method.value if consent and data.contact_method else None,
+            contact_value=data.contact_value if consent else None,
+        )
+        if updated == listing:
+            return listing  # nothing really changed: keep updated_at
+        updated = replace(updated, updated_at=self._now())
+        self._listings.update_listing(updated)
+        return updated
+
+    def delete(self, listing_id: UUID, user_id: UUID) -> str | None:
+        """Soft delete (FR-16, #40): the row stays with deleted_at, but the listing
+        disappears from the catalog, my listings, details and matches. Author only.
+        Returns the photo file name so the caller can remove the file."""
+        listing = self.require_owned(listing_id, user_id)
+        now = self._now()
+        self._listings.update_listing(
+            replace(listing, deleted_at=now, updated_at=now, photo_path=None)
+        )
+        return listing.photo_path

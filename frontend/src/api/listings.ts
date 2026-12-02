@@ -6,6 +6,7 @@ import type {
   ListingMatch,
   ListingQuery,
   ListingSummary,
+  ListingUpdateInput,
   NewListingInput,
   Page,
 } from './types'
@@ -18,6 +19,10 @@ export interface ListingsApi {
   uploadPhoto(id: string, file: File): Promise<ListingDetails>
   /** GET /listings/mine: автордың өз хабарландырулары, RETURNED мәртебесіндегілер де. */
   mine(query: Pick<ListingQuery, 'page' | 'page_size'>, signal?: AbortSignal): Promise<Page<ListingSummary>>
+  /** PATCH /listings/{id}: тек автор өз хабарландыруын өңдейді (FR-16). */
+  update(id: string, input: ListingUpdateInput): Promise<ListingDetails>
+  /** DELETE /listings/{id}: тек автор, жұмсақ жою — каталогтан, тізімнен және сәйкестіктерден жоғалады. */
+  remove(id: string): Promise<void>
   /** PATCH /listings/{id}/status: тек автор, ACTIVE → RETURNED. */
   markReturned(id: string): Promise<ListingDetails>
   /** GET /listings/cities: белсенді хабарландырулары бар қалалар, әліпби бойынша. */
@@ -49,6 +54,14 @@ export const httpListingsApi: ListingsApi = {
   },
   mine: (query, signal) =>
     requestJson<Page<ListingSummary>>(`/listings/mine${buildQuery({ ...query })}`, { signal }),
+  update: (id, input) =>
+    requestJson<ListingDetails>(`/listings/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    }),
+  remove: (id) =>
+    requestJson<void>(`/listings/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   markReturned: (id) =>
     requestJson<ListingDetails>(`/listings/${encodeURIComponent(id)}/status`, {
       method: 'PATCH',
