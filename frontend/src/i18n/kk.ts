@@ -88,6 +88,7 @@ export const kk = {
   'details.contact': 'Байланыс',
   'details.contactNote': 'Автор осы байланысты көрсетуге келісім берді.',
   'details.noContact': 'Автор байланыс деректерін жарияламаған.',
+  'details.signInForContact': 'Байланысу үшін кіріңіз',
   'details.noPhoto': 'Фото жоқ',
   'details.notFound': 'Хабарландыру табылмады',
   'details.notFoundLead': 'Ол жабылған немесе жойылған болуы мүмкін.',
