@@ -16,7 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from app.schemas.listings import Category, ContactMethod, ListingStatus, ListingType
+from app.schemas.listings import Category, Color, ContactMethod, ListingStatus, ListingType
 
 
 class UTCDateTime(TypeDecorator[datetime]):
@@ -84,6 +84,10 @@ class Listing(Base):
     description: Mapped[str] = mapped_column(String(2000))
     category: Mapped[Category] = mapped_column(
         Enum(Category, name="listing_category", native_enum=False, create_constraint=True),
+        index=True,
+    )
+    color: Mapped[Color | None] = mapped_column(
+        Enum(Color, name="listing_color", native_enum=False, create_constraint=True),
         index=True,
     )
     city: Mapped[str] = mapped_column(String(100), index=True)

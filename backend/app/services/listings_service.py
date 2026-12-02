@@ -5,11 +5,23 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta
 from uuid import UUID, uuid4
 
-from app.schemas.listings import Category, ListingCreate, ListingStatus, ListingType
+from app.schemas.listings import (
+    Category,
+    Color,
+    ListingCreate,
+    ListingStatus,
+    ListingType,
+    SortOrder,
+)
+from app.services.matching import Match, best_matches
 from app.services.storage import ListingFilter, ListingRecord, ListingRepository
 
 # Dates are entered by people in Kazakhstan (UTC+5); "today" is judged there.
 KZ_OFFSET = timedelta(hours=5)
+
+
+# Newest counterparts considered by matching; enough for a campus-sized catalog.
+MATCH_CANDIDATES = 1000
 
 
 class EventDateInFuture(Exception):
@@ -45,6 +57,7 @@ class ListingsService:
             title=data.title,
             description=data.description,
             category=data.category.value,
+            color=data.color.value if data.color else None,
             city=data.city,
             approximate_location=data.approximate_location,
             event_date=data.event_date,
@@ -80,16 +93,36 @@ class ListingsService:
         city: str | None,
         page: int,
         page_size: int,
+        color: Color | None = None,
+        date_from: date | None = None,
+        date_to: date | None = None,
+        sort: SortOrder = SortOrder.NEWEST,
     ) -> tuple[list[ListingRecord], int]:
-        """Public catalog: ACTIVE only, newest first (US-06, US-07)."""
+        """Public catalog: ACTIVE only (US-06, US-07; Lab 5 WBS 1.4)."""
         where = ListingFilter(
             status=ListingStatus.ACTIVE.value,
             type=type.value if type else None,
             category=category.value if category else None,
             city=city,
             q=q,
+            color=color.value if color else None,
+            date_from=date_from,
+            date_to=date_to,
+            sort=sort.value,
         )
         return self._listings.search_listings(where, (page - 1) * page_size, page_size)
+
+    def active_cities(self) -> list[str]:
+        """Cities that have ACTIVE listings, for the catalog city filter."""
+        return self._listings.list_cities(ListingStatus.ACTIVE.value)
+
+    def matches(self, listing_id: UUID, viewer_id: UUID | None) -> list[Match]:
+        """Smart Matching (Lab 5 WBS 1.5): likely counterparts among ACTIVE listings."""
+        listing = self.get_visible(listing_id, viewer_id)
+        opposite = ListingType.FOUND if listing.type == ListingType.LOST else ListingType.LOST
+        where = ListingFilter(status=ListingStatus.ACTIVE.value, type=opposite.value)
+        candidates, _ = self._listings.search_listings(where, 0, MATCH_CANDIDATES)
+        return best_matches(listing, candidates)
 
     def search_mine(
         self, owner_id: UUID, *, page: int, page_size: int

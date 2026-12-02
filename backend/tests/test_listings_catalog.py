@@ -9,7 +9,18 @@ from fastapi.testclient import TestClient
 from tests.conftest import FakeClock, make_client
 from tests.helpers import LISTINGS, create_listing, sign_up_and_in
 
-SUMMARY_FIELDS = {"id", "type", "title", "category", "city", "status", "photo_url", "created_at"}
+SUMMARY_FIELDS = {
+    "id",
+    "type",
+    "title",
+    "category",
+    "color",
+    "city",
+    "event_date",
+    "status",
+    "photo_url",
+    "created_at",
+}
 
 
 @pytest.fixture
@@ -165,4 +176,15 @@ def test_catalog_documented(client: TestClient) -> None:
     operation = client.get("/openapi.json").json()["paths"]["/api/v1/listings"]["get"]
 
     names = {p["name"] for p in operation["parameters"]}
-    assert names == {"q", "type", "category", "city", "page", "page_size"}
+    assert names == {
+        "q",
+        "type",
+        "category",
+        "color",
+        "city",
+        "date_from",
+        "date_to",
+        "sort",
+        "page",
+        "page_size",
+    }

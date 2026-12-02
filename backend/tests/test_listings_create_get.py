@@ -14,6 +14,7 @@ DETAIL_FIELDS = {
     "type",
     "title",
     "category",
+    "color",
     "city",
     "status",
     "photo_url",

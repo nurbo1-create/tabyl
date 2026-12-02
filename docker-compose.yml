@@ -6,6 +6,8 @@ services:
       TABYL_ENV: ${TABYL_ENV:-development}
       TABYL_DATABASE_URL: ${TABYL_DATABASE_URL:-sqlite:////app/data/tabyl.sqlite3}
       TABYL_MEDIA_DIR: /app/media
+      # Synthetic demo catalog (~70 listings) on first start; set 0 for an empty database.
+      TABYL_DEMO_DATA: ${TABYL_DEMO_DATA:-1}
     ports:
       - "8000:8000"
     volumes:

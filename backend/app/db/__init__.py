@@ -31,7 +31,7 @@ Record = TypeVar("Record", UserRecord, SessionRecord, ListingRecord)
 def _read_record(record_type: type[Record], row: User | StoredSession | Listing) -> Record:
     values = {field.name: getattr(row, field.name) for field in fields(record_type)}
     if isinstance(row, Listing):
-        for name in ("type", "status", "category", "contact_method"):
+        for name in ("type", "status", "category", "contact_method", "color"):
             if values[name] is not None:
                 values[name] = str(values[name])
     return record_type(**values)
@@ -105,6 +105,7 @@ class SQLiteStore(UserRepository, SessionRepository, ListingRepository):
                 (Listing.owner_id, where.owner_id),
                 (Listing.type, where.type),
                 (Listing.category, where.category),
+                (Listing.color, where.color),
             )
             if value is not None
         ]
@@ -116,20 +117,28 @@ class SQLiteStore(UserRepository, SessionRepository, ListingRepository):
                 or_(
                     func.instr(func.casefold(Listing.title), q) > 0,
                     func.instr(func.casefold(Listing.description), q) > 0,
+                    func.instr(func.casefold(func.coalesce(Listing.approximate_location, "")), q)
+                    > 0,
                 )
             )
+        if where.date_from:
+            filters.append(Listing.event_date >= where.date_from)
+        if where.date_to:
+            filters.append(Listing.event_date <= where.date_to)
 
-        page = (
-            select(Listing)
-            .where(*filters)
-            .order_by(Listing.created_at.desc(), Listing.id.desc())
-            .offset(offset)
-            .limit(limit)
-        )
+        order = [Listing.created_at.desc(), Listing.id.desc()]
+        if where.sort == "event_date":
+            order = [Listing.event_date.is_(None), Listing.event_date.desc(), *order]
+        page = select(Listing).where(*filters).order_by(*order).offset(offset).limit(limit)
         count = select(func.count()).select_from(Listing).where(*filters)
         with self._sessions.begin() as db:
             total = db.execute(count).scalar_one()
             return [_read_record(ListingRecord, row) for row in db.scalars(page)], total
+
+    def list_cities(self, status: str) -> list[str]:
+        statement = select(Listing.city).where(Listing.status == status).distinct()
+        with self._sessions() as db:
+            return sorted(db.scalars(statement), key=str.casefold)
 
 
 def create_sqlite_store(database_url: str) -> SQLiteStore:
