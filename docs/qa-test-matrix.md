@@ -12,9 +12,20 @@ race before the CSRF cookie was available (403); the repeated run passed after
 the test waited for that cookie. A separate first attempt used an invalid Vite
 host and timed out; it does not establish an application failure.
 
-Trivy 0.58.2 gated scan: **FAIL**, two fixable HIGH findings; see
-[Trivy follow-up](security/trivy-follow-up.md). GitHub Actions for the latest
-PR head: **NOT RUN / unconfirmed** as no corresponding run was returned.
+On commit `d811a48` plus the Dockerfile change in this commit, the rebuilt
+backend started healthy and the browser smoke test passed again (1 test).
+SQLite persistence: **PASS** via API with synthetic data in this isolated
+project: registered user, logged in, created listing
+`e86079d1-25d2-4880-b1c3-f2e72c24c5e8`, restarted backend, logged in again and
+retrieved the same user and listing. The first API attempt registered a user
+but failed to create a listing because it had not logged in; the successful
+attempt added that step. This persistence check is separate from the browser run.
+
+Trivy 0.58.2 gated scan after the Dockerfile change: **PASS**, 0 fixable
+HIGH/CRITICAL; full scan: 53 unfixed HIGH. Earlier scan: **FAIL**, two fixable
+HIGH findings. See [Trivy follow-up](security/trivy-follow-up.md). GitHub
+Actions for the latest PR head: **NOT RUN / unconfirmed** as no corresponding
+run was returned.
 
 Owner: DevOps / QA. Record the exact commit, environment, date and evidence for each run. Use synthetic data only. PASS applies only to the stated check and revision, not to the entire MVP. Re-run after relevant changes.
 

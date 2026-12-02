@@ -1,6 +1,9 @@
 # Tabyl backend image. Compose wiring belongs to OPS-01 (Амир).
 FROM python:3.12-slim
 
+# Apply available Debian security updates; the base tag can lag behind them.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
@@ -9,7 +12,8 @@ WORKDIR /app
 
 COPY pyproject.toml ./
 COPY app ./app
-RUN python -m pip install --upgrade pip && python -m pip install .
+RUN python -m pip install --upgrade pip && python -m pip install . \
+    && python -m pip uninstall -y pip
 COPY alembic.ini ./
 COPY alembic ./alembic
 
