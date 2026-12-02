@@ -6,13 +6,35 @@ Repository: https://github.com/nurbo1-create/tabyl
 
 «АТ-жобаларды басқару» пәні бойынша оқу MVP-і (2026). Пайдаланушы тіркеліп, бір фотосы бар
 «Жоғалды / Потеряно» немесе «Табылды / Найдено» хабарландыруын жариялай алады, хабарландыруларды сөз,
-түр, санат және қала бойынша таба алады, автормен ол көрсетуге рұқсат берген байланыс арқылы хабарласа
-алады және өз затын иесіне қайтарылды деп белгілей алады. Интерфейс қазақ және орыс тілдерінде.
+орын, түр, санат, түс, қала және оқиға күндері бойынша таба алады, **Smart Matching** ұсынған ұқсас
+хабарландыруларды көре алады, автормен ол көрсетуге рұқсат берген байланыс арқылы хабарласа алады және
+өз затын иесіне қайтарылды деп белгілей алады. Интерфейс қазақ және орыс тілдерінде.
+
+Алғашқы іске қосуда каталог **70 синтетикалық хабарландырумен** толтырылады (8 демо-аккаунт,
+`demo1@example.com` … `demo8@example.com`, құпиясөз `Demo12345!`). Барлық деректер ойдан шығарылған.
 
 - **Демо және түпкілікті қабылдау:** [docs/demo.md](docs/demo.md) (4.1 сценарийі, нәтижелер, скриншоттар, шектеулер)
 - **API келісімшарты:** [docs/api-contract.md](docs/api-contract.md)
 - **Жоба курс апталары бойынша:** [docs/weeks.md](docs/weeks.md) (тақырып, зертханалық жұмыс және кодта не істелді)
 - **QA-матрица және релиз чек-парағы:** [docs/qa-test-matrix.md](docs/qa-test-matrix.md)
+- **MVP көлемінің өзгерісі:** [docs/change-requests/CR-001-mvp-scope.md](docs/change-requests/CR-001-mvp-scope.md)
+
+## Зертханалық жұмыстар бойынша артефактілер
+
+Әр ЗЖ нәтижесі методичкадағы бумада жатыр. 1–4 ЗЖ басқа оқу жобасы («Өтінім») бойынша орындалды;
+Tabyl 5-ЗЖ-дан басталды (толығырақ: [docs/weeks.md](docs/weeks.md)).
+
+| ЗЖ | Тақырып | Артефакт | Кодтағы дәлел |
+|---|---|---|---|
+| 5 | WBS, релиздер, тәуелділіктер, RACI, capacity | [docs/plan/](docs/plan/lz05-wbs-releases-raci-capacity.md) | WBS 1.4.2 → сүзгілер, 1.5 → Smart Matching |
+| 6 | Throughput, Monte Carlo | [notebooks/lz06_monte_carlo.ipynb](notebooks/lz06_monte_carlo.ipynb), [data/throughput.csv](data/throughput.csv), [docs/estimation/](docs/estimation/lz06-throughput-backlog.md) | ноутбук зерно 42-мен қайта іске қосылады |
+| 7 | RAID, тәуекелдер | [docs/security/](docs/security/lz07-raid-delivery-risks.md) | Argon2, CSRF, кіру лимиті, EXIF жою (`backend/app/core`, `media`) |
+| 8 | SoW, UAT-01…08 | [docs/contract/](docs/contract/lz08-sow.md) | D-01, D-02 орындалды; D-03, D-04 — [CR-001](docs/change-requests/CR-001-mvp-scope.md) |
+| 9 | Workflow, WIP, DoR/DoD | [docs/process/](docs/process/lz09-workflow-wip-dod.md) | бір PR — бір міндет, [PR тізімі](https://github.com/nurbo1-create/tabyl/pulls?q=is%3Apr) |
+| 10 | Branch protection, релиз, rollback | [docs/ops/](docs/ops/lz10-branch-protection-release-rollback.md) | `main` ережесі, [ci.yml](.github/workflows/ci.yml) |
+| 11 | Тестілеу стратегиясы, сапа қақпалары | [docs/qa/](docs/qa/lz11-test-strategy-quality-gates.md), [docs/qa-test-matrix.md](docs/qa-test-matrix.md) | backend және frontend автотесттері, демо-деректер генераторы |
+| 12 | ЖИ функциясы, ADR | [docs/adr/0002-ai-category-suggestion.md](docs/adr/0002-ai-category-suggestion.md) | шешім: MVP-ге қосылмады |
+| 13 | PM-ассистент, үнем есебі | [docs/pm-assistant/](docs/pm-assistant/lz13-process-card-savings.md) | — |
 
 ## Команда және үлес
 
@@ -80,7 +102,8 @@ docker compose down
 docker compose down -v
 ```
 
-> `down -v` SQLite база файлын және тест фотоларын volumes-тен жояды.
+> `down -v` SQLite база файлын және тест фотоларын volumes-тен жояды. Келесі `up` кезінде демо-каталог қайта жасалады.
+> Бос базамен іске қосу үшін: `TABYL_DEMO_DATA=0 docker compose up --build`.
 
 ## Дерекқордың қазіргі күйі
 
@@ -100,6 +123,7 @@ ruff check .
 ruff format --check .
 pytest
 alembic upgrade head
+python -m app.db.demo_data --if-empty   # 70 синтетикалық хабарландыру
 uvicorn app.main:app --reload --port 8000
 ```
 
