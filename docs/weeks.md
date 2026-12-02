@@ -32,6 +32,10 @@ Tabyl жобасы «АТ-жобаларды басқару» курсымен (
 | 01.12.2026 | CSRF: `tabyl_csrf` cookie + `X-CSRF-Token` тақырыбы + Origin тексеру | HttpOnly cookie-дегі сессия сұраныстарды жасандылаудан қорғауды қажет етеді | [#18](https://github.com/nurbo1-create/tabyl/pull/18) |
 | 01.12.2026 | API деректерді SQLite-та сақтайды | Сервер қайта іске қосылғанда деректер жоғалмауы керек | [#27](https://github.com/nurbo1-create/tabyl/pull/27) |
 | 01.12.2026 | Жария деплой жоқ | Тек синтетикалық деректермен жергілікті демо | — |
+| 02.12.2026 | Түс, күн, орын бойынша сүзгілер және Smart Matching (ЗЖ 5, WBS 1.4.2, 1.5) | Оқытушы MVP-ді қабылдамады: WBS пен SoW уәде еткен функциялар кодта болмады | осы тармақтың PR-ы |
+| 02.12.2026 | 70 синтетикалық хабарландыру генераторы (зерно 42) | Каталог алғашқы іске қосуда бос болды | осы тармақтың PR-ы |
+| 02.12.2026 | Хабарлама, модерация, өңдеу/жою MVP-ден алынды | Мерзім; [CR-001](change-requests/CR-001-mvp-scope.md) | — |
+| 02.12.2026 | ЗЖ 5–13 есептері репозиторийге көшірілді | Методичка 1.1: артефакт репозиторийде сілтемемен ашылуы керек | [README](../README.md#зертханалық-жұмыстар-бойынша-артефактілер) |
 
 ## Код қайда
 
@@ -40,6 +44,9 @@ Tabyl жобасы «АТ-жобаларды басқару» курсымен (
 | Интерфейс (React + TypeScript) | [frontend/src](../frontend/src) |
 | API (FastAPI) | [backend/app](../backend/app) |
 | Дерекқор: модельдер, миграциялар, SQLite қоймасы | [backend/app/models](../backend/app/models), [backend/alembic](../backend/alembic), [backend/app/db](../backend/app/db) |
+| Smart Matching | [backend/app/services/matching.py](../backend/app/services/matching.py) |
+| Демо-деректер генераторы | [backend/app/db/demo_data.py](../backend/app/db/demo_data.py) |
+| ЗЖ артефактілері | [docs/plan](plan), [docs/estimation](estimation), [notebooks](../notebooks), [docs/security](security), [docs/contract](contract), [docs/process](process), [docs/ops](ops), [docs/qa](qa), [docs/adr](adr), [docs/pm-assistant](pm-assistant) |
 | Тесттер | [backend/tests](../backend/tests), [frontend/tests](../frontend/tests) |
 | CI | [.github/workflows/ci.yml](../.github/workflows/ci.yml) |
 | Docker | [docker-compose.yml](../docker-compose.yml), [backend/Dockerfile](../backend/Dockerfile) |

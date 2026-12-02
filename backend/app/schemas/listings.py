@@ -33,6 +33,25 @@ class Category(StrEnum):
     OTHER = "OTHER"
 
 
+class Color(StrEnum):
+    """Main colour of the item (Lab 5, WBS 1.4.2: filter by colour)."""
+
+    BLACK = "BLACK"
+    WHITE = "WHITE"
+    GRAY = "GRAY"
+    RED = "RED"
+    BLUE = "BLUE"
+    GREEN = "GREEN"
+    YELLOW = "YELLOW"
+    BROWN = "BROWN"
+    OTHER = "OTHER"
+
+
+class SortOrder(StrEnum):
+    NEWEST = "newest"  # publication time, newest first
+    EVENT_DATE = "event_date"  # when the item was lost/found, newest first
+
+
 class ContactMethod(StrEnum):
     PHONE = "PHONE"
     EMAIL = "EMAIL"
@@ -60,6 +79,7 @@ class ListingCreate(BaseModel):
     type: ListingType
     title: _text(3, 120)
     category: Category
+    color: Color | None = None
     description: _text(10, 2000)
     city: _text(2, 100)
     approximate_location: _text(0, 200) | None = None
@@ -99,7 +119,9 @@ class ListingSummary(BaseModel):
     type: ListingType
     title: str
     category: Category
+    color: Color | None
     city: str
+    event_date: date | None
     status: ListingStatus
     photo_url: str | None
     created_at: datetime
@@ -110,10 +132,25 @@ class ListingDetails(ListingSummary):
 
     description: str
     approximate_location: str | None
-    event_date: date | None
     contact_method: ContactMethod | None
     contact_value: str | None
     updated_at: datetime
+
+
+class MatchReason(StrEnum):
+    CATEGORY = "category"
+    COLOR = "color"
+    CITY = "city"
+    DATE = "date"
+    WORDS = "words"
+
+
+class ListingMatch(BaseModel):
+    """GET /listings/{id}/matches item: a likely counterpart listing and its score (0-100)."""
+
+    listing: ListingSummary
+    score: int
+    reasons: list[MatchReason]
 
 
 T = TypeVar("T")

@@ -8,7 +8,16 @@ import { ApiError } from './errors'
 import type { ListingsApi } from './listings'
 import type { MockSession } from './mockSession'
 import { PHOTO_MAX_BYTES, PHOTO_TYPES } from './types'
-import type { Category, ContactMethod, ListingDetails, ListingSummary, ListingType } from './types'
+import type {
+  Category,
+  Color,
+  ContactMethod,
+  ListingDetails,
+  ListingMatch,
+  ListingSummary,
+  ListingType,
+  MatchReason,
+} from './types'
 
 type Seed = [
   type: ListingType,
@@ -49,6 +58,13 @@ const SEEDS: Seed[] = [
   ['FOUND', 'OTHER', 'Найдена тетрадь с конспектами', 'Астана', 'Коворкинг библиотеки', 'Тетрадь в клетку с конспектами по базам данных.', ['TELEGRAM', '@example_finder']],
 ]
 
+// Әр бастапқы жазбаның түсі (SEEDS ретімен).
+const SEED_COLORS: Color[] = [
+  'BLUE', 'RED', 'BLACK', 'WHITE', 'GRAY', 'BLACK', 'BLUE', 'BLUE', 'GREEN', 'BROWN', 'YELLOW', 'BROWN',
+  'BLUE', 'WHITE', 'BROWN', 'WHITE', 'GRAY', 'BLACK', 'GREEN', 'RED', 'BLACK', 'GREEN', 'BLACK', 'BROWN',
+  'WHITE', 'OTHER',
+]
+
 const BASE_TIME = Date.parse('2026-11-30T12:00:00Z')
 const HOUR = 3_600_000
 
@@ -72,6 +88,7 @@ export function createMockRecords(demoUserId: string): MockRecord[] {
       id: makeId(index),
       type,
       category,
+      color: SEED_COLORS[index] ?? null,
       title,
       city,
       status: index === 4 || index === 18 ? 'RETURNED' : 'ACTIVE',
@@ -103,21 +120,63 @@ export const wait = (ms: number, signal?: AbortSignal) =>
 
 const details = ({ owner_id: _owner, ...listing }: MockRecord): ListingDetails => ({ ...listing })
 
-const summary = ({ id, type, title, category, city, status, photo_url, created_at }: MockRecord): ListingSummary => ({
+const summary = ({
   id,
   type,
   title,
   category,
+  color,
   city,
+  event_date,
+  status,
+  photo_url,
+  created_at,
+}: MockRecord): ListingSummary => ({
+  id,
+  type,
+  title,
+  category,
+  color,
+  city,
+  event_date,
   status,
   photo_url,
   created_at,
 })
 
-function paginate(items: MockRecord[], page?: number, pageSize?: number) {
+const titleWords = (text: string) =>
+  new Set(
+    text
+      .toLocaleLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((word) => word.length >= 4),
+  )
+
+/** Backend-тегі ережелер (services/matching.py): 40 + 20 + 15 + 15 + 10. */
+export function scoreMatch(a: ListingSummary, b: ListingSummary): ListingMatch | null {
+  if (a.type === b.type) return null
+  const reasons: MatchReason[] = []
+  if (a.category === b.category) reasons.push('category')
+  if (a.color && a.color === b.color) reasons.push('color')
+  if (a.city.trim().toLocaleLowerCase() === b.city.trim().toLocaleLowerCase()) reasons.push('city')
+  if (a.event_date && b.event_date) {
+    const days = Math.abs(Date.parse(a.event_date) - Date.parse(b.event_date)) / 86_400_000
+    if (days <= 7) reasons.push('date')
+  }
+  const words = titleWords(a.title)
+  if ([...titleWords(b.title)].some((word) => words.has(word))) reasons.push('words')
+  const points = { category: 40, color: 20, city: 15, date: 15, words: 10 }
+  const score = reasons.reduce((sum, reason) => sum + points[reason], 0)
+  return score >= 50 ? { listing: b, score, reasons } : null
+}
+
+function paginate(items: MockRecord[], page?: number, pageSize?: number, sort?: string) {
   const current = Math.max(1, Math.trunc(page ?? 1))
   const size = Math.min(50, Math.max(1, Math.trunc(pageSize ?? 20)))
   const sorted = [...items].sort((a, b) => b.created_at.localeCompare(a.created_at))
+  if (sort === 'event_date') {
+    sorted.sort((a, b) => (b.event_date ?? '').localeCompare(a.event_date ?? ''))
+  }
   return {
     items: sorted.slice((current - 1) * size, current * size).map(summary),
     total: sorted.length,
@@ -157,14 +216,18 @@ export function createMockListingsApi(records: MockRecord[], session: MockSessio
         .filter((item) => item.status === 'ACTIVE')
         .filter((item) => !query.type || item.type === query.type)
         .filter((item) => !query.category || item.category === query.category)
+        .filter((item) => !query.color || item.color === query.color)
         .filter((item) => !query.city || item.city.toLocaleLowerCase() === query.city.toLocaleLowerCase())
+        .filter((item) => !query.date_from || (item.event_date ?? '') >= query.date_from)
+        .filter((item) => !query.date_to || (!!item.event_date && item.event_date <= query.date_to))
         .filter(
           (item) =>
             !needle ||
             item.title.toLocaleLowerCase().includes(needle) ||
-            item.description.toLocaleLowerCase().includes(needle),
+            item.description.toLocaleLowerCase().includes(needle) ||
+            (item.approximate_location ?? '').toLocaleLowerCase().includes(needle),
         )
-      return paginate(matches, query.page, query.page_size)
+      return paginate(matches, query.page, query.page_size, query.sort)
     },
 
     async get(id, signal) {
@@ -186,6 +249,7 @@ export function createMockListingsApi(records: MockRecord[], session: MockSessio
         type: input.type,
         title: input.title,
         category: input.category,
+        color: input.color ?? null,
         description: input.description,
         city: input.city,
         approximate_location: input.approximate_location ?? null,
@@ -233,6 +297,27 @@ export function createMockListingsApi(records: MockRecord[], session: MockSessio
         item.updated_at = new Date().toISOString()
       }
       return details(item)
+    },
+
+    async cities(signal) {
+      await wait(latencyMs, signal)
+      const names = new Set(data.filter((item) => item.status === 'ACTIVE').map((item) => item.city))
+      return [...names].sort((a, b) => a.localeCompare(b))
+    },
+
+    async matches(id, signal) {
+      await wait(latencyMs, signal)
+      const item = data.find(
+        (listing) =>
+          listing.id === id && (listing.status === 'ACTIVE' || listing.owner_id === session.userId),
+      )
+      if (!item) throw new ApiError(404, 'Listing not found')
+      return data
+        .filter((other) => other.status === 'ACTIVE' && other.owner_id !== item.owner_id)
+        .map((other) => scoreMatch(summary(item), summary(other)))
+        .filter((match): match is ListingMatch => match !== null)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5)
     },
   }
 }

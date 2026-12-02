@@ -9,6 +9,7 @@ files are served by GET /media/{name} (routers/media.py).
 CSRF (BE-03) for POST and PATCH is enforced by core/csrf.py.
 """
 
+from datetime import date
 from typing import Annotated
 from uuid import UUID
 
@@ -20,11 +21,14 @@ from app.media.images import ImageTooLarge, UnsupportedImage, clean_image
 from app.media.storage import MediaStorage
 from app.schemas.listings import (
     Category,
+    Color,
     ListingCreate,
     ListingDetails,
+    ListingMatch,
     ListingSummary,
     ListingType,
     Page,
+    SortOrder,
     StatusUpdate,
 )
 from app.services.listings_service import (
@@ -42,6 +46,7 @@ FUTURE_DATE = "event_date cannot be in the future"
 NOT_OWNER = "Only the author can change this listing"
 IMAGE_TOO_LARGE = "Image is larger than 5 MiB"
 UNSUPPORTED_IMAGE = "Unsupported image: use JPEG, PNG or WebP"
+BAD_DATE_RANGE = "date_from must not be later than date_to"
 
 PageParam = Annotated[int, Query(ge=1)]
 PageSizeParam = Annotated[int, Query(ge=1, le=50)]
@@ -65,7 +70,9 @@ def to_summary(listing: ListingRecord) -> ListingSummary:
         type=listing.type,
         title=listing.title,
         category=listing.category,
+        color=listing.color,
         city=listing.city,
+        event_date=listing.event_date,
         status=listing.status,
         photo_url=photo_url(listing),
         created_at=listing.created_at,
@@ -78,13 +85,14 @@ def to_details(listing: ListingRecord) -> ListingDetails:
         type=listing.type,
         title=listing.title,
         category=listing.category,
+        color=listing.color,
         city=listing.city,
+        event_date=listing.event_date,
         status=listing.status,
         photo_url=photo_url(listing),
         created_at=listing.created_at,
         description=listing.description,
         approximate_location=listing.approximate_location,
-        event_date=listing.event_date,
         contact_method=listing.contact_method if listing.contact_consent else None,
         contact_value=listing.contact_value if listing.contact_consent else None,
         updated_at=listing.updated_at,
@@ -94,20 +102,30 @@ def to_details(listing: ListingRecord) -> ListingDetails:
 @router.get(
     "",
     response_model=Page[ListingSummary],
-    summary="Public catalog: ACTIVE listings, newest first, with search and filters",
+    summary="Public catalog: ACTIVE listings with search, filters and sorting",
+    responses={422: {"description": BAD_DATE_RANGE}},
 )
 def list_listings(
     listings: ListingsDep,
     q: Annotated[
         str | None,
-        Query(max_length=100, description="Case-insensitive text in title or description"),
+        Query(
+            max_length=100,
+            description="Case-insensitive text in title, description or approximate location",
+        ),
     ] = None,
     type: Annotated[ListingType | None, Query()] = None,
     category: Annotated[Category | None, Query()] = None,
+    color: Annotated[Color | None, Query()] = None,
     city: Annotated[str | None, Query(max_length=100, description="Exact city, any case")] = None,
+    date_from: Annotated[date | None, Query(description="event_date on or after")] = None,
+    date_to: Annotated[date | None, Query(description="event_date on or before")] = None,
+    sort: Annotated[SortOrder, Query()] = SortOrder.NEWEST,
     page: PageParam = 1,
     page_size: PageSizeParam = 20,
 ) -> Page[ListingSummary]:
+    if date_from and date_to and date_from > date_to:
+        raise HTTPException(422, detail=BAD_DATE_RANGE)
     items, total = listings.search_active(
         q=_blank_to_none(q),
         type=type,
@@ -115,6 +133,10 @@ def list_listings(
         city=_blank_to_none(city),
         page=page,
         page_size=page_size,
+        color=color,
+        date_from=date_from,
+        date_to=date_to,
+        sort=sort,
     )
     # Catalog items never carry contact data (master plan 5.2).
     return Page(
@@ -155,6 +177,15 @@ def my_listings(
     )
 
 
+@router.get(
+    "/cities",
+    response_model=list[str],
+    summary="Cities that have active listings, alphabetically (for the city filter)",
+)
+def list_cities(listings: ListingsDep) -> list[str]:
+    return listings.active_cities()
+
+
 def _parse_id(listing_id: str) -> UUID:
     try:
         return UUID(listing_id)
@@ -175,6 +206,22 @@ def get_listing(listing_id: str, viewer: OptionalUser, listings: ListingsDep) ->
     except ListingNotFound:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=LISTING_NOT_FOUND) from None
     return to_details(listing)
+
+
+@router.get(
+    "/{listing_id}/matches",
+    response_model=list[ListingMatch],
+    summary="Smart Matching: up to 5 likely counterparts (LOST <-> FOUND), best first",
+    responses={404: {"description": LISTING_NOT_FOUND}},
+)
+def get_matches(listing_id: str, viewer: OptionalUser, listings: ListingsDep) -> list[ListingMatch]:
+    try:
+        found = listings.matches(_parse_id(listing_id), viewer.id if viewer else None)
+    except ListingNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=LISTING_NOT_FOUND) from None
+    return [
+        ListingMatch(listing=to_summary(m.listing), score=m.score, reasons=m.reasons) for m in found
+    ]
 
 
 @router.patch(

@@ -1,12 +1,15 @@
 // Хабарландырудың толық беті: фото, сипаттама, деректер және (автор рұқсат етсе) байланыс.
 
+import type { CSSProperties } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { useApi } from '../api/ApiProvider'
 import { ApiError } from '../api/errors'
 import type { ListingDetails } from '../api/types'
 import { PageHeader } from '../components/PageHeader'
 import { ErrorState } from '../components/States'
+import { COLOR_SWATCH } from '../features/listings/colors'
 import { contactHref } from '../features/listings/contactHref'
+import { MatchesSection } from '../features/listings/MatchesSection'
 import { PhotoFrame } from '../features/listings/PhotoFrame'
 import { StatusBadge, TypeBadge } from '../features/listings/TypeBadge'
 import { useI18n } from '../i18n/useI18n'
@@ -56,6 +59,11 @@ export function ListingDetailsPage() {
       ) : null}
 
       {state.status === 'success' ? <Details listing={state.data} /> : null}
+
+      {/* Smart Matching: тек белсенді хабарландыру үшін. */}
+      {state.status === 'success' && state.data.status === 'ACTIVE' ? (
+        <MatchesSection listingId={state.data.id} />
+      ) : null}
     </>
   )
 }
@@ -91,6 +99,19 @@ function Details({ listing }: { listing: ListingDetails }) {
             <dt>{t('details.category')}</dt>
             <dd>{t(`category.${listing.category}`)}</dd>
           </div>
+          {listing.color ? (
+            <div>
+              <dt>{t('details.color')}</dt>
+              <dd className={styles.color}>
+                <i
+                  className={styles.dot}
+                  style={{ '--swatch': COLOR_SWATCH[listing.color] } as CSSProperties}
+                  aria-hidden="true"
+                />
+                {t(`color.${listing.color}`)}
+              </dd>
+            </div>
+          ) : null}
           <div>
             <dt>{t('details.city')}</dt>
             <dd>{listing.city}</dd>

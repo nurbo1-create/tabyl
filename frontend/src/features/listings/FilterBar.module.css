@@ -1,6 +1,6 @@
 .bar {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) auto minmax(12rem, 1fr) minmax(10rem, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: end;
   gap: var(--space-4) var(--space-6);
   margin-bottom: var(--space-8);
@@ -24,6 +24,79 @@
 .search,
 .field {
   min-width: 0;
+}
+
+.search {
+  grid-column: span 2;
+}
+
+.colors {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.swatch {
+  position: relative;
+}
+
+.swatch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.swatch span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  transition:
+    border-color 150ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out);
+}
+
+.swatch:hover span {
+  border-color: #bfbdb8;
+}
+
+.swatch input:checked + span {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+}
+
+.swatch input:focus-visible + span {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.dot {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
 }
 
 .searchRow {
@@ -156,6 +229,13 @@
 
   .search {
     grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 36rem) {
+  .search,
+  .colors {
+    grid-column: auto;
   }
 }
 

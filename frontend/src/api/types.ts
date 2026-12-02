@@ -20,6 +20,24 @@ export const CATEGORIES = [
 ] as const
 export type Category = (typeof CATEGORIES)[number]
 
+// Заттың негізгі түсі (ЗЖ 5, WBS 1.4.2: түс бойынша сүзгі).
+export const COLORS = [
+  'BLACK',
+  'WHITE',
+  'GRAY',
+  'RED',
+  'BLUE',
+  'GREEN',
+  'YELLOW',
+  'BROWN',
+  'OTHER',
+] as const
+export type Color = (typeof COLORS)[number]
+
+// newest: жарияланған уақыты бойынша; event_date: жоғалған/табылған күні бойынша.
+export const SORT_ORDERS = ['newest', 'event_date'] as const
+export type SortOrder = (typeof SORT_ORDERS)[number]
+
 export const CONTACT_METHODS = ['PHONE', 'EMAIL', 'TELEGRAM'] as const
 export type ContactMethod = (typeof CONTACT_METHODS)[number]
 
@@ -29,7 +47,9 @@ export interface ListingSummary {
   type: ListingType
   title: string
   category: Category
+  color: Color | null
   city: string
+  event_date: string | null
   status: ListingStatus
   photo_url: string | null
   created_at: string
@@ -42,7 +62,6 @@ export interface ListingSummary {
 export interface ListingDetails extends ListingSummary {
   description: string
   approximate_location: string | null
-  event_date: string | null
   contact_method: ContactMethod | null
   contact_value: string | null
   updated_at: string
@@ -56,12 +75,26 @@ export interface Page<T> {
   page_size: number
 }
 
-/** Каталог сүзгілері: сөз, түр, санат, қала және бет. */
+/** Smart Matching нәтижесі: ықтимал сәйкес хабарландыру, балл (0–100) және себептері. */
+export const MATCH_REASONS = ['category', 'color', 'city', 'date', 'words'] as const
+export type MatchReason = (typeof MATCH_REASONS)[number]
+
+export interface ListingMatch {
+  listing: ListingSummary
+  score: number
+  reasons: MatchReason[]
+}
+
+/** Каталог сүзгілері: сөз (атау, сипаттама, орын), түр, санат, түс, қала, күндер, сұрыптау, бет. */
 export interface ListingQuery {
   q?: string
   type?: ListingType
   category?: Category
+  color?: Color
   city?: string
+  date_from?: string
+  date_to?: string
+  sort?: SortOrder
   page?: number
   page_size?: number
 }
@@ -71,6 +104,7 @@ export interface NewListingInput {
   type: ListingType
   title: string
   category: Category
+  color?: Color
   description: string
   city: string
   approximate_location?: string

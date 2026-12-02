@@ -11,6 +11,7 @@ const base: ListingDetails = {
   type: 'FOUND',
   title: 'Найдены ключи',
   category: 'KEYS',
+  color: 'GRAY',
   city: 'Астана',
   status: 'ACTIVE',
   photo_url: null,
@@ -84,5 +85,42 @@ describe('contactHref', () => {
     expect(contactHref('EMAIL', 'not an email')).toBeNull()
     expect(contactHref('PHONE', '+7 700 000 00 00')).toBe('tel:+77000000000')
     expect(contactHref('PHONE', 'call me')).toBeNull()
+  })
+})
+
+describe('Smart Matching block (UAT-06)', () => {
+  it('shows likely counterparts with score and reasons', async () => {
+    const counterpart = {
+      id: 'lost-1',
+      type: 'LOST' as const,
+      title: 'Потеряны серые ключи',
+      category: 'KEYS' as const,
+      color: 'GRAY' as const,
+      city: 'Астана',
+      event_date: '2026-11-28',
+      status: 'ACTIVE' as const,
+      photo_url: null,
+      created_at: '2026-11-28T12:00:00Z',
+    }
+    const matches = vi.fn().mockResolvedValue([
+      { listing: counterpart, score: 90, reasons: ['category', 'color', 'city', 'date'] },
+    ])
+    const listings = fakeListingsApi({ get: vi.fn().mockResolvedValue(base), matches })
+    renderApp('/listings/abc', 'ru', { listings })
+
+    expect(await screen.findByRole('heading', { name: 'Похожие объявления' })).toBeInTheDocument()
+    expect(await screen.findByText('совпадение 90%')).toBeInTheDocument()
+    expect(screen.getByText('категория · цвет · город · дата')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Потеряны серые ключи' })).toHaveAttribute(
+      'href',
+      '/listings/lost-1',
+    )
+    expect(matches).toHaveBeenCalledWith('abc', expect.any(AbortSignal))
+  })
+
+  it('says so when there are no matches', async () => {
+    const listings = fakeListingsApi({ get: vi.fn().mockResolvedValue(base) })
+    renderApp('/listings/abc', 'ru', { listings })
+    expect(await screen.findByText('Похожих объявлений пока нет.')).toBeInTheDocument()
   })
 })
