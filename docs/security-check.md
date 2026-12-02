@@ -1,5 +1,9 @@
 # Security scan notes
 
+For the current PR workflow and the 2026-12-03 local recheck, see
+[Trivy follow-up](security/trivy-follow-up.md). The results below are historical;
+the workflow now prints all HIGH/CRITICAL findings and gates on fixable ones.
+
 ## Recheck and educational-demo risk — 2026-12-01
 
 For PR #29 commit `df939a9`, the official `python:3.12-slim` image was pulled

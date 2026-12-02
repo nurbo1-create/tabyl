@@ -1,0 +1,5 @@
+# Trivy: PR #29 follow-up
+
+On 2026-12-03 (UTC+05), the backend image at commit `642cb6e` was built locally. Trivy 0.58.2 with `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1` returned **FAIL**: two fixable HIGH findings remained, `CVE-2026-124851` in Debian `libzstd1` and `CVE-2025-47273` attributed to setuptools. A subsequent `docker build --pull` still selected base digest `sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016`; a new scan of that rebuilt image has not been recorded here.
+
+The workflow prints a complete HIGH/CRITICAL report without gating, then gates separately on findings with available fixes. Unfixed issues remain visible in the full report and retain the educational-demo risk described in [security-check.md](../security-check.md). The setuptools attribution to pip's SBOM is discussed there; it has not been established to be a false positive. Neither fixable finding is silently suppressed. The security check must not be called a pass until a fresh gated scan and GitHub Actions both pass. Track remediation in [#54](https://github.com/nurbo1-create/tabyl/issues/54).
