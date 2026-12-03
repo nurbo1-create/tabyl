@@ -11,6 +11,7 @@ import { PageHeader } from '../components/PageHeader'
 import {
   EMPTY_LISTING_FORM,
   FIELD_ORDER,
+  toListingUpdateInput,
   toNewListingInput,
   todayInKazakhstan,
   validateListingForm,
@@ -21,10 +22,19 @@ import { useI18n } from '../i18n/useI18n'
 import type { MessageKey } from '../i18n/kk'
 import styles from './NewListingPage.module.css'
 
-/** Толық бетке берілетін күй: «жарияланды» хабарламасы және фото жүктелмей қалды ма. */
+/** Толық бетке берілетін күй: «жарияланды» не «сақталды» хабарламасы және фото жүктелмей қалды ма. */
 export interface CreatedState {
   created: true
   photoFailed: boolean
+  /** Өңдеуден кейін (FR-16): «жарияланды» орнына «өзгерістер сақталды». */
+  updated?: boolean
+}
+
+/** Өңдеу режимі (FR-16, #40): бар хабарландырудың id-і, бастапқы мәндері және фотосы бар ма. */
+export interface EditTarget {
+  id: string
+  initial: ListingFormValues
+  hasPhoto: boolean
 }
 
 // Әр өрістің HTML id-і: қателер тізіміндегі сілтемелер мен фокус үшін.
@@ -40,11 +50,11 @@ const FIELD_IDS: Partial<Record<keyof ListingFormValues, string>> = {
   contact_value: 'listing-contact-value',
 }
 
-export function NewListingPage() {
+export function NewListingPage({ edit }: { edit?: EditTarget } = {}) {
   const { t } = useI18n()
   const { listings } = useApi()
   const navigate = useNavigate()
-  const [values, setValues] = useState<ListingFormValues>(EMPTY_LISTING_FORM)
+  const [values, setValues] = useState<ListingFormValues>(edit?.initial ?? EMPTY_LISTING_FORM)
   const [errors, setErrors] = useState<ListingFormErrors>({})
   const [submitError, setSubmitError] = useState<MessageKey | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -119,7 +129,10 @@ export function NewListingPage() {
 
     setSubmitting(true)
     try {
-      const listing = await listings.create(toNewListingInput(values))
+      // Өңдеуде PATCH, жаңа хабарландыруда POST; фото екеуінде де бөлек жүктеледі.
+      const listing = edit
+        ? await listings.update(edit.id, toListingUpdateInput(values))
+        : await listings.create(toNewListingInput(values))
       // Фото жүктелмесе де, хабарландыру сақталды: толық бетте ескерту көрсетіледі.
       let photoFailed = false
       if (values.photo) {
@@ -129,11 +142,18 @@ export function NewListingPage() {
           photoFailed = true
         }
       }
-      const state: CreatedState = { created: true, photoFailed }
+      const state: CreatedState = { created: true, photoFailed, updated: Boolean(edit) }
       navigate(`/listings/${listing.id}`, { state })
     } catch (error) {
+      const status = error instanceof ApiError ? error.status : 0
       setSubmitError(
-        error instanceof ApiError && error.status === 401 ? 'form.error.unauthorized' : 'form.error.server',
+        status === 401
+          ? 'form.error.unauthorized'
+          : status === 403
+            ? 'form.error.forbidden'
+            : status === 404
+              ? 'form.error.gone'
+              : 'form.error.server',
       )
       setSubmitting(false)
     }
@@ -143,7 +163,7 @@ export function NewListingPage() {
 
   return (
     <>
-      <PageHeader title={t('newListing.title')} />
+      <PageHeader title={t(edit ? 'editListing.title' : 'newListing.title')} />
 
       <form className={styles.form} noValidate onSubmit={submit}>
         {attempted && errorList.length > 0 ? (
@@ -307,7 +327,7 @@ export function NewListingPage() {
               id="listing-photo"
               label={t('form.photo')}
               optionalLabel={t('form.optional')}
-              hint={t('form.photoHint')}
+              hint={edit?.hasPhoto ? `${t('form.photoHint')} ${t('form.photoKeep')}` : t('form.photoHint')}
               error={errorFor('photo')}
             >
               <div className={styles.photoRow}>
@@ -418,7 +438,9 @@ export function NewListingPage() {
 
         <div className={styles.actions}>
           <button type="submit" className={styles.submit} disabled={submitting} aria-busy={submitting}>
-            {submitting ? t('form.submitting') : t('form.submit')}
+            {edit
+              ? t(submitting ? 'form.saving' : 'form.save')
+              : t(submitting ? 'form.submitting' : 'form.submit')}
           </button>
         </div>
       </form>

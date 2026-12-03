@@ -103,3 +103,5 @@ class Listing(Base):
     photo_path: Mapped[str | None]
     created_at: Mapped[datetime]
     updated_at: Mapped[datetime]
+    # Soft delete (FR-16, #40): hidden everywhere once set; migration 0003.
+    deleted_at: Mapped[datetime | None]

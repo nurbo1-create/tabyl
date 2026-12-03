@@ -290,6 +290,25 @@ export function createMockListingsApi(records: MockRecord[], session: MockSessio
       )
     },
 
+    async update(id, input) {
+      await wait(latencyMs)
+      const item = findOwned(id)
+      const next = { ...item, ...input } as typeof item
+      if (input.contact_consent === false) {
+        next.contact_method = null
+        next.contact_value = null
+      }
+      Object.assign(item, next, { updated_at: new Date().toISOString() })
+      return details(item)
+    },
+
+    async remove(id) {
+      await wait(latencyMs)
+      const item = findOwned(id)
+      // Жұмсақ жою: шын сервер жолды сақтайды, бірақ ешбір тізімде көрсетпейді.
+      data.splice(data.indexOf(item), 1)
+    },
+
     async markReturned(id) {
       await wait(latencyMs)
       const item = findOwned(id)

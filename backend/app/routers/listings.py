@@ -13,7 +13,18 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
+from fastapi.exceptions import RequestValidationError
 
 from app.core.config import Settings
 from app.core.deps import CurrentUser, OptionalUser, get_listings_service, get_settings_dep
@@ -27,12 +38,14 @@ from app.schemas.listings import (
     ListingMatch,
     ListingSummary,
     ListingType,
+    ListingUpdate,
     Page,
     SortOrder,
     StatusUpdate,
 )
 from app.services.listings_service import (
     EventDateInFuture,
+    InvalidListingUpdate,
     ListingNotFound,
     ListingsService,
     NotListingOwner,
@@ -294,3 +307,57 @@ def upload_photo(
         raise
     storage.delete(old_name)
     return to_details(updated, signed_in=True)
+
+
+@router.patch(
+    "/{listing_id}",
+    response_model=ListingDetails,
+    summary="Edit my listing: any subset of the POST fields (FR-16, author only)",
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": NOT_OWNER},
+        404: {"description": LISTING_NOT_FOUND},
+    },
+)
+def update_listing(
+    listing_id: str, body: ListingUpdate, user: CurrentUser, listings: ListingsDep
+) -> ListingDetails:
+    try:
+        listing = listings.update(_parse_id(listing_id), user.id, body)
+    except ListingNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=LISTING_NOT_FOUND) from None
+    except NotListingOwner:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=NOT_OWNER) from None
+    except EventDateInFuture:
+        raise HTTPException(422, detail=FUTURE_DATE) from None
+    except InvalidListingUpdate as exc:
+        # Same 422 shape as a bad POST body (values are not echoed back).
+        raise RequestValidationError(
+            [{**err, "loc": ("body", *err.get("loc", ()))} for err in exc.errors]
+        ) from None
+    return to_details(listing, signed_in=True)
+
+
+@router.delete(
+    "/{listing_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete my listing (soft delete, FR-16, author only)",
+    responses={
+        401: {"description": "Not authenticated"},
+        403: {"description": NOT_OWNER},
+        404: {"description": LISTING_NOT_FOUND},
+    },
+)
+def delete_listing(
+    listing_id: str, request: Request, user: CurrentUser, listings: ListingsDep
+) -> Response:
+    try:
+        old_photo = listings.delete(_parse_id(listing_id), user.id)
+    except ListingNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=LISTING_NOT_FOUND) from None
+    except NotListingOwner:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=NOT_OWNER) from None
+    # The text stays (soft delete), but the photo is removed so it can no longer be fetched.
+    storage: MediaStorage = request.app.state.media_storage
+    storage.delete(old_photo)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

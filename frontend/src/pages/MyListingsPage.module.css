@@ -90,7 +90,7 @@
 
 .actions {
   justify-self: end;
-  max-width: 20rem;
+  max-width: 24rem;
 }
 
 .confirm {
@@ -109,8 +109,18 @@
   gap: var(--space-2);
 }
 
+/* Өңдеу, Қайтарылды, Жою батырмалары бір қатарда, тар экранда келесі жолға түседі. */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
 .primary,
-.secondary {
+.secondary,
+.danger,
+.dangerOutline {
   min-height: 2.5rem;
   padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
@@ -144,13 +154,44 @@
   background: var(--color-surface-muted);
 }
 
+/* «Жою»: қайтарылмайтын әрекет, сондықтан қызыл (ЖОҒАЛДЫ белгісінің түсі). */
+.danger {
+  border: 0;
+  background: var(--color-lost-text);
+  color: #fff;
+}
+
+.danger:hover {
+  filter: brightness(0.92);
+}
+
+.dangerOutline {
+  border: 1px solid var(--color-lost-text);
+  background: var(--color-surface);
+  color: var(--color-lost-text);
+}
+
+.dangerOutline:hover {
+  background: var(--color-lost-bg);
+}
+
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .primary:active,
-.secondary:active {
+.secondary:active,
+.danger:active,
+.dangerOutline:active {
   transform: scale(0.98);
 }
 
 .primary:disabled,
-.secondary:disabled {
+.secondary:disabled,
+.danger:disabled,
+.dangerOutline:disabled {
   opacity: 0.7;
   cursor: progress;
 }
@@ -173,7 +214,11 @@
     max-width: none;
   }
 
-  .actions > .secondary,
+  .buttons {
+    justify-content: stretch;
+  }
+
+  .buttons > *,
   .confirmButtons > * {
     flex: 1;
     width: 100%;

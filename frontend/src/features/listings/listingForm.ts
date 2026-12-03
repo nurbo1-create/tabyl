@@ -1,7 +1,15 @@
 // Жаңа хабарландыру формасы: мәндер, браузердегі тексерулер және API денесіне түрлендіру.
 
 import { PHOTO_MAX_BYTES, PHOTO_TYPES } from '../../api/types'
-import type { Category, Color, ContactMethod, ListingType, NewListingInput } from '../../api/types'
+import type {
+  Category,
+  Color,
+  ContactMethod,
+  ListingDetails,
+  ListingType,
+  ListingUpdateInput,
+  NewListingInput,
+} from '../../api/types'
 import type { MessageKey } from '../../i18n/kk'
 import { contactHref } from './contactHref'
 
@@ -118,6 +126,38 @@ export function toNewListingInput(values: ListingFormValues): NewListingInput {
     input.contact_value = values.contact_value.trim()
   }
   return input
+}
+
+/** Өңдеу формасы үшін: бар хабарландырудан форма мәндерін жасайды (FR-16). */
+export function fromListing(listing: ListingDetails): ListingFormValues {
+  return {
+    type: listing.type,
+    title: listing.title,
+    category: listing.category,
+    color: listing.color ?? '',
+    description: listing.description,
+    city: listing.city,
+    approximate_location: listing.approximate_location ?? '',
+    event_date: listing.event_date ?? '',
+    contact_consent: Boolean(listing.contact_method && listing.contact_value),
+    contact_method: listing.contact_method ?? 'TELEGRAM',
+    contact_value: listing.contact_value ?? '',
+    photo: null,
+  }
+}
+
+/**
+ * PATCH денесі: жасау денесімен бірдей, бірақ тазаланған міндетті емес өрістер
+ * `null` болып кетеді — әйтпесе сервер ескі мәнді қалдырар еді.
+ */
+export function toListingUpdateInput(values: ListingFormValues): ListingUpdateInput {
+  const input = toNewListingInput(values)
+  return {
+    ...input,
+    color: input.color ?? null,
+    approximate_location: input.approximate_location ?? null,
+    event_date: input.event_date ?? null,
+  }
 }
 
 /** Қазақстандағы (UTC+5) бүгінгі күн, YYYY-MM-DD түрінде. */

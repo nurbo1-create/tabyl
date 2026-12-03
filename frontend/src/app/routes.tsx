@@ -4,6 +4,7 @@ import type { RouteObject } from 'react-router-dom'
 import { Layout } from '../components/Layout'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { CatalogPage } from '../pages/CatalogPage'
+import { EditListingPage } from '../pages/EditListingPage'
 import { ListingDetailsPage } from '../pages/ListingDetailsPage'
 import { LoginPage } from '../pages/LoginPage'
 import { MyListingsPage } from '../pages/MyListingsPage'
@@ -26,6 +27,8 @@ export const routes: RouteObject[] = [
         element: <RequireAuth />,
         children: [
           { path: 'listings/new', element: <NewListingPage /> },
+          // Өз хабарландыруын өңдеу (FR-16); тек автор сақтай алады, басқаға сервер 403 береді.
+          { path: 'listings/:id/edit', element: <EditListingPage /> },
           { path: 'my-listings', element: <MyListingsPage /> },
         ],
       },
