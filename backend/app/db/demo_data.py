@@ -6,7 +6,9 @@ filters and Smart Matching can be shown right after ``docker compose up``:
 * 8 demo accounts ``demo1@example.com`` … ``demo8@example.com``, password ``Demo12345!``;
 * every category, both types, 6 cities, all colours, event dates over the last 60 days;
 * 12 deliberately matching LOST/FOUND pairs (same category, colour, city, close dates);
-* simple drawn pictures (no photos of real people or things) for about 2/3 of listings.
+* a photo for about 2/3 of listings: a free stock photo of the same item and colour from
+  ``demo_photos/`` (Unsplash/Pexels licences, sources in ``demo_photos/SOURCES.md``; no people),
+  or a simple drawn picture when that photo is missing.
 
 Everything is invented: no real names, phones or e-mails. ``random.Random(42)``
 makes every run produce the same catalog; dates are counted back from today so the
@@ -139,6 +141,20 @@ def _title(kind: str, item: Item, color: str) -> str:
     return f"{kk_color.capitalize()} {item.kk} табылды / Найдено: {item.ru}"[:120]
 
 
+PHOTOS_DIR = Path(__file__).with_name("demo_photos")
+
+
+def _demo_photo(item: Item, color: str) -> tuple[bytes, str]:
+    """Stock photo of the item in this colour, re-encoded without metadata; else a drawing."""
+    path = PHOTOS_DIR / f"{ITEMS.index(item):02d}_{color}.jpg"
+    if not path.is_file():
+        return _picture(item, color), "png"
+    with Image.open(path) as image:
+        buffer = io.BytesIO()
+        image.convert("RGB").save(buffer, format="JPEG", quality=85)
+    return buffer.getvalue(), "jpg"
+
+
 def _picture(item: Item, color: str) -> bytes:
     """A flat drawing of the item category in its colour: clearly synthetic."""
     size = (640, 480)
@@ -204,7 +220,7 @@ def _picture(item: Item, color: str) -> bytes:
 
 
 def build(rng: random.Random, today: date, now: datetime) -> tuple[list[UserRecord], list[dict]]:
-    """Users and listing specs (photo as bytes or None). Pure: no I/O."""
+    """Users and listing specs (photo as (bytes, extension) or None). Reads only demo_photos/."""
     names = ["Айгерім", "Данияр", "Мәдина", "Ержан", "Аружан", "Нұрлан", "Дана", "Санжар"]
     password_hash = hash_password(DEMO_PASSWORD)
     users = [
@@ -287,7 +303,7 @@ def build(rng: random.Random, today: date, now: datetime) -> tuple[list[UserReco
     for spec in specs:
         spec.setdefault("status", "ACTIVE")
         if spec["photo"]:
-            spec["photo"] = _picture(spec["item"], spec["color"])
+            spec["photo"] = _demo_photo(spec["item"], spec["color"])
         else:
             spec["photo"] = None
     return users, specs
@@ -317,8 +333,9 @@ def load_demo_data(database_url: str, media_dir: Path, *, if_empty: bool = False
     for spec in specs:
         photo_path = None
         if spec["photo"]:
-            photo_path = f"{rng.getrandbits(128):032x}.png"
-            (media_dir / photo_path).write_bytes(spec["photo"])
+            data, extension = spec["photo"]
+            photo_path = f"{rng.getrandbits(128):032x}.{extension}"
+            (media_dir / photo_path).write_bytes(data)
         # Published a few hours after the event, so "newest" and "event date" orders differ.
         event_time = datetime.combine(spec["event_date"], datetime.min.time(), UTC) - KZ
         created = min(now, event_time + timedelta(hours=rng.randint(8, 60)))
