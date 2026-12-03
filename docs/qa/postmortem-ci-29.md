@@ -27,3 +27,5 @@ CI runner ортасының өзгеруі мен браузер орнатуы
 1. [#53](https://github.com/nurbo1-create/tabyl/issues/53): Playwright runner мен браузер орнату тұрақтылығын тексеру және желілік ақаулардың диагностикасын жақсарту.
 2. [#54](https://github.com/nurbo1-create/tabyl/issues/54): Trivy толық есебін және түзетуі бар табылған мәселелерді тұрақты қайта қарау; қалған тәуекелдерді құжаттау.
 3. [#55](https://github.com/nurbo1-create/tabyl/issues/55): PR тексерулерінің іске қосылуын және branch protection талаптарын тексеру; тек нақты өткен соң дайын деп белгілеу.
+
+Күйі, 2026-12-03 (Claude, Нурболдың тапсырмасы бойынша): #55 орындалды, нәтиже: [branch-protection-check.md](../ops/branch-protection-check.md). #54 орындалды: толық Trivy есебі қайта қаралды, түзетуі бар HIGH/CRITICAL жоқ, қалған 13 CVE бойынша талдау: [trivy-follow-up.md](../security/trivy-follow-up.md). #53 ашық, мерзімі 2026-12-09: `Browser smoke test` workflow-ы 01.12-ден бері 20 рет аяқталды: 18 сәтті, 2 құлау, екеуі де 2026-12-01 (Actions тарихы, 03.12 19:25 жағдайы); желі ақауларының диагностикасы әлі жақсартылмаған.
