@@ -7,7 +7,8 @@
     python scripts/backup_db.py backup --db data/tabyl.sqlite3 --media media --out backups
 
     # қалпына келтіру: база мен фотоны архивтен орнына қояды
-    python scripts/backup_db.py restore --archive backups/tabyl-...tar.gz --db data/tabyl.sqlite3 --media media
+    python scripts/backup_db.py restore --archive backups/tabyl-...tar.gz \
+        --db data/tabyl.sqlite3 --media media
 
     # архивті ашпай тексеру: хабарландыру мен фото саны
     python scripts/backup_db.py verify --archive backups/tabyl-...tar.gz
@@ -27,6 +28,7 @@ import sys
 import tarfile
 import tempfile
 import time
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -35,7 +37,7 @@ MANIFEST = "manifest.json"
 
 
 def _counts(db_path: Path) -> dict[str, int]:
-    with sqlite3.connect(db_path) as conn:
+    with closing(sqlite3.connect(db_path)) as conn:
         return {
             table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
             for table in ("users", "listings")
@@ -50,7 +52,7 @@ def backup(db: Path, media: Path, out: Path) -> Path:
     archive = out / f"tabyl-{stamp}.tar.gz"
     with tempfile.TemporaryDirectory() as tmp:
         snapshot = Path(tmp) / DB_NAME
-        with sqlite3.connect(db) as src, sqlite3.connect(snapshot) as dst:
+        with closing(sqlite3.connect(db)) as src, closing(sqlite3.connect(snapshot)) as dst:
             src.backup(dst)
         photos = (
             sorted(p for p in media.rglob("*") if p.is_file()) if media.is_dir() else []
@@ -80,6 +82,8 @@ def _read_manifest(tar: tarfile.TarFile) -> dict:
 
 
 def verify(archive: Path) -> dict:
+    if not archive.is_file():
+        sys.exit(f"Архив табылмады: {archive}")
     with tarfile.open(archive, "r:gz") as tar:
         manifest = _read_manifest(tar)
         photos = sum(
