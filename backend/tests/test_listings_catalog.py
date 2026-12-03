@@ -79,7 +79,7 @@ def test_catalog_items_carry_no_contact_or_owner(client: TestClient, seeded) -> 
 def test_returned_listings_are_hidden(app, client: TestClient, seeded) -> None:
     store = app.state.listings_service._listings
     keys = store.get_listing(UUID(seeded["keys"]["id"]))
-    store.add_listing(replace(keys, status="RETURNED"))  # PATCH /status arrives with BE-06
+    store.update_listing(replace(keys, status="RETURNED"))  # PATCH /status arrives with BE-06
 
     response = client.get(LISTINGS)
 

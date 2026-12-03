@@ -1,0 +1,51 @@
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install backend and audit tool
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pip-audit -e ./backend
+      - name: Audit installed Python packages
+        run: pip-audit
+  frontend-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit frontend dependencies
+        working-directory: frontend
+        run: npm audit --audit-level=high
+  backend-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build --pull -t tabyl-backend:scan ./backend
+      - name: Report all high and critical findings, including unfixed
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v tabyl-trivy-cache:/root/.cache/
+          aquasec/trivy:0.58.2 image --format table
+          --severity HIGH,CRITICAL --exit-code 0 tabyl-backend:scan
+      - name: Check fixable high and critical findings
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v tabyl-trivy-cache:/root/.cache/
+          aquasec/trivy:0.58.2 image --format table
+          --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 tabyl-backend:scan

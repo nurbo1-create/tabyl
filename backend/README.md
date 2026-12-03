@@ -98,6 +98,11 @@ The API persists users, sessions, and listings in SQLite. The Docker image runs
 `alembic upgrade head` before starting Uvicorn. Local runs can apply it from
 `backend/`. Tests using `TABYL_ENV=test` default to `InMemoryStore`.
 
+## Storage checks
+
+Tests run every API test **twice** — on the in-memory store and on a real migrated SQLite file. If the
+tables are missing, the API refuses to start with `Run alembic upgrade head` instead of answering 500.
+
 ## Error format
 
 Every error body is `{"detail": ...}`: a string for HTTP errors, a list of `{loc, msg, type}`

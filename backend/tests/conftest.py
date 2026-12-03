@@ -1,4 +1,6 @@
+import shutil
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -31,9 +33,40 @@ def clock() -> FakeClock:
     return FakeClock()
 
 
+@pytest.fixture(scope="session")
+def migrated_sqlite_template(tmp_path_factory) -> Path:
+    """One SQLite file migrated with Нурбек's Alembic revision; copied for each test."""
+    from alembic.config import Config
+
+    from alembic import command
+
+    path = tmp_path_factory.mktemp("db") / "template.sqlite3"
+    patch = pytest.MonkeyPatch()
+    patch.setenv("TABYL_DATABASE_URL", f"sqlite:///{path.as_posix()}")
+    try:
+        command.upgrade(Config(str(Path(__file__).resolve().parents[1] / "alembic.ini")), "head")
+    finally:
+        patch.undo()
+    return path
+
+
+@pytest.fixture(params=["memory", "sqlite"])
+def store(request, tmp_path):
+    """Every API test runs twice: on the in-memory test double and on real SQLite (DB-04)."""
+    if request.param == "memory":
+        from app.services.storage import InMemoryStore
+
+        return InMemoryStore()
+    from app.db import create_sqlite_store
+
+    db = tmp_path / "tabyl.sqlite3"
+    shutil.copy(request.getfixturevalue("migrated_sqlite_template"), db)
+    return create_sqlite_store(f"sqlite:///{db.as_posix()}")
+
+
 @pytest.fixture
-def app(settings: Settings, clock: FakeClock):
-    return create_app(settings, clock=clock)
+def app(settings: Settings, clock: FakeClock, store):
+    return create_app(settings, store=store, clock=clock)
 
 
 class BrowserClient(TestClient):
