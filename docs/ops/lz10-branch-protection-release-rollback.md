@@ -88,7 +88,22 @@ Rollback — жаңа нұсқа дұрыс жұмыс істемеген кез
 | Бөлім | Қазір | Келесі әрекет |
 |---|---|---|
 | Branch/PR review policy | Дайын құжат | GitHub repository URL және admin access тексеру |
-| Ruleset/Branch protection | NOT VERIFIED | GitHub Settings-та қосып, screenshot сақтау |
-| Required CI checks | PENDING ABYL | Абылдан нақты green run және check атауын алу |
+| Ruleset/Branch protection | VERIFIED (GitHub API, 03.12.2026, Абыл) | `main`-де «Protect main — owner merges pull requests» ruleset-і белсенді: PR міндетті, кемінде 1 approval, тармақты жоюға және force-push жасауға тыйым. Settings бетінің screenshot-ын қосу қалды |
+| Required CI checks | DONE (03.12.2026, Абыл) | Міндетті check-тер: `Backend checks`, `Frontend checks` (`.github/workflows/ci.yml`). Қосымша, міндетті емес: `browser` (E2E), `python-dependencies`, `frontend-dependencies`, `backend-image` (security). Дәлел төменде |
 | Release Plan/Go-No-Go | Дайын құжат | Релиз күндерін командамен бекіту |
 | Rollback checklist | Дайын құжат | Demo/staging-те қауіпсіз rehearsal, evidence жазу |
+
+### Required CI checks: дәлел (03.12.2026)
+
+GitHub API арқылы алынды: `GET /repos/nurbo1-create/tabyl/rulesets/{id}` және `GET /commits/{sha}/check-runs`.
+
+| Тексеру | Нақты мәні |
+|---|---|
+| Ruleset | «Protect main — owner merges pull requests», `enforcement: active`, мақсаты `refs/heads/main` |
+| Ережелер | `deletion`, `non_fast_forward`, `update`, `pull_request` (`required_approving_review_count: 1`), `required_status_checks` |
+| Міндетті status checks | `Backend checks`, `Frontend checks` |
+| `main` соңғы коммиті `5bbe2db`, барлық check `success` | [Backend checks](https://github.com/nurbo1-create/tabyl/actions/runs/47123428958/job/144313237109), [Frontend checks](https://github.com/nurbo1-create/tabyl/actions/runs/47123428958/job/144313237856), [browser](https://github.com/nurbo1-create/tabyl/actions/runs/47123428966/job/144313237003), [backend-image](https://github.com/nurbo1-create/tabyl/actions/runs/47123428916/job/144313237668), [python-dependencies](https://github.com/nurbo1-create/tabyl/actions/runs/47123428916/job/144313237631), [frontend-dependencies](https://github.com/nurbo1-create/tabyl/actions/runs/47123428916/job/144313237157) |
+| Алдыңғы коммиттер `5e2ce10`, `ab2dea3` | алты check те `success` |
+
+`Backend checks` ішінде `ruff check`, `ruff format --check` және `pytest` (API тесттері memory және SQLite-та), `Frontend checks` ішінде `npm test` және `npm run build` іске қосылады.
+
