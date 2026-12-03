@@ -1,0 +1,47 @@
+number,author,created_at,merged_at,cycle_h,title
+1,nurbo1-create,2026-12-01T08:48:03Z,2026-12-01T08:56:26Z,0.14,feat(frontend): scaffold routes and shared layout (FE-01)
+2,nurbo1-create,2026-12-01T09:02:28Z,2026-12-01T09:42:51Z,0.67,feat(frontend): catalog and listing details (FE-03)
+3,nurbo1-create,2026-12-01T09:34:36Z,2026-12-01T09:43:48Z,0.15,feat(frontend): catalog search and filters (FE-04)
+4,nurbo1-create,2026-12-01T09:38:52Z,2026-12-01T09:44:12Z,0.09,feat(frontend): new listing form with photo (FE-05)
+5,nurbo1-create,2026-12-01T09:59:12Z,2026-12-01T10:09:36Z,0.17,FE-02 + FE-06: вход/регистрация и «Мои объявления» (mock)
+6,hollanddz228,2026-12-01T10:29:03Z,2026-12-01T11:18:32Z,0.82,feat(backend): FastAPI health and API skeleton (BE-01)
+7,hollanddz228,2026-12-01T10:34:12Z,2026-12-01T11:19:10Z,0.75,"feat(backend): register, login, logout and me (BE-02)"
+8,hollanddz228,2026-12-01T10:38:37Z,2026-12-01T11:19:37Z,0.68,feat(backend): create and read listings (BE-04)
+9,hollanddz228,2026-12-01T10:43:22Z,2026-12-01T11:20:00Z,0.61,"feat(backend): catalog search, filters and pagination (BE-05)"
+10,hollanddz228,2026-12-01T10:46:09Z,2026-12-01T11:20:27Z,0.57,feat(backend): my listings and mark as returned (BE-06)
+12,nurbo1-create,2026-12-01T11:31:01Z,2026-12-01T11:43:57Z,0.22,fix(frontend): белая страница на Windows из-за AuthForm/authForm
+13,nurbo1-create,2026-12-01T11:42:32Z,2026-12-01T11:44:04Z,0.03,fix(frontend): лупа в шапке как в иконке вкладки
+11,hollanddz228,2026-12-01T11:27:35Z,2026-12-01T11:49:58Z,0.37,feat(backend): listing photo upload and safe serving (BE-07)
+14,nurbektasemen-cmd,2026-12-01T11:46:31Z,2026-12-01T11:50:41Z,0.07,feat(database): models and initial Alembic migration
+15,nurbo1-create,2026-12-01T11:57:56Z,2026-12-01T12:00:33Z,0.04,"FE-07 + FE-08: UX-полировка, переводы, тесты и документация фронта"
+16,nurbektasemen-cmd,2026-12-01T12:01:12Z,2026-12-01T12:11:13Z,0.17,feat(database): switch the initial schema to SQLite
+18,hollanddz228,2026-12-01T12:09:42Z,2026-12-01T12:25:19Z,0.26,"feat(backend): CSRF and Origin protection, login rate limit (BE-03)"
+17,JustAm1r,2026-12-01T12:01:58Z,2026-12-01T12:31:59Z,0.50,Add files via upload
+21,nurbo1-create,2026-12-01T12:33:15Z,2026-12-01T12:33:27Z,0.00,docs(api): API contract v0.1 with real examples (BE-08)
+22,nurbektasemen-cmd,2026-12-01T12:36:59Z,2026-12-01T12:44:30Z,0.13,feat(database): implement SQLite storage repositories
+24,JustAm1r,2026-12-01T12:41:59Z,2026-12-01T12:44:35Z,0.04,chore(devops): persist SQLite data in Compose
+23,nurbektasemen-cmd,2026-12-01T12:41:32Z,2026-12-01T12:45:41Z,0.07,feat(database): add SQLite demo seed and integration tests
+25,nurbo1-create,2026-12-01T12:42:06Z,2026-12-01T12:46:07Z,0.07,"docs: demo scenario, acceptance results and README overview"
+26,JustAm1r,2026-12-01T12:46:12Z,2026-12-01T12:52:35Z,0.11,docs(qa): add test matrix and release checklist
+27,nurbektasemen-cmd,2026-12-01T12:53:32Z,2026-12-01T13:10:09Z,0.28,feat(backend): connect API to persistent SQLite storage
+30,nurbo1-create,2026-12-01T13:06:25Z,2026-12-01T13:10:23Z,0.07,docs: map the project to the 15 course weeks
+31,nurbo1-create,2026-12-01T13:11:32Z,2026-12-01T13:14:03Z,0.04,docs: Kazakh weekly map and SQLite persistence notes
+32,nurbo1-create,2026-12-01T13:16:25Z,2026-12-01T13:38:27Z,0.37,docs: README және demo.md қазақ тілінде
+33,nurbo1-create,2026-12-01T13:22:50Z,2026-12-01T13:38:31Z,0.26,docs(frontend): кодқа қазақша түсініктемелер
+35,nurbo1-create,2026-12-02T17:28:42Z,2026-12-02T17:37:07Z,0.14,"Синтетикалық деректер, нақты сүзгілер, Smart Matching және ЗЖ құжаттары"
+48,nurbo1-create,2026-12-02T18:06:12Z,2026-12-02T18:06:45Z,0.01,docs: ТЗ v1.0 қазақ тілінде
+49,hollanddz228,2026-12-02T18:15:34Z,2026-12-03T13:22:57Z,19.12,fix: show the author contact only to signed-in users (R-D01)
+52,JustAm1r,2026-12-02T19:12:13Z,2026-12-03T13:23:11Z,18.18,docs: add CI incident postmortem
+56,nurbo1-create,2026-12-03T13:34:00Z,2026-12-03T13:34:12Z,0.00,"docs/qa: UAT протоколы, бэкап скрипті, k6 сценарийі (#42, #43, #44)"
+29,JustAm1r,2026-12-01T13:03:45Z,2026-12-03T13:38:59Z,48.59,test(ops): add browser smoke and security checks
+57,nurbo1-create,2026-12-03T13:44:20Z,2026-12-03T13:44:33Z,0.00,docs: 1–4 ЗЖ артефактілері және вики беттері
+34,hollanddz228,2026-12-01T13:25:06Z,2026-12-03T13:44:55Z,48.33,test(backend): startup schema guard and API tests on SQLite too
+58,nurbo1-create,2026-12-03T14:08:59Z,2026-12-03T14:09:09Z,0.00,"docs: жоба тақтасына сілтеме, WIP лимиті және 03.12 жағдайы (#37)"
+60,nurbo1-create,2026-12-03T14:17:11Z,2026-12-03T14:18:37Z,0.02,"docs: #55 branch protection тексеруі, #54 Trivy қайта қарау"
+61,nurbo1-create,2026-12-03T14:24:22Z,2026-12-03T14:26:13Z,0.03,docs(weeks): 14-апта статусы 03.12 жағдайына жаңартылды
+62,nurbo1-create,2026-12-03T14:33:19Z,2026-12-03T14:35:01Z,0.03,docs: ЗЖ 1–4 Tabyl жобасы бойынша қайта жазылды
+63,hollanddz228,2026-12-03T14:34:29Z,2026-12-03T16:51:17Z,2.28,docs(ops): Required CI checks — real evidence (ЗЖ 10)
+64,nurbektasemen-cmd,2026-12-03T16:27:37Z,2026-12-03T16:51:23Z,0.40,fix: SQLite backup and Docker Compose restore verification
+65,nurbektasemen-cmd,2026-12-03T16:30:16Z,2026-12-03T16:51:29Z,0.35,docs: record k6 catalog results on Docker Compose
+50,hollanddz228,2026-12-02T18:27:44Z,2026-12-03T16:51:35Z,22.40,feat: edit and delete my own listing (FR-16)
+66,nurbo1-create,2026-12-03T16:52:35Z,2026-12-03T16:54:21Z,0.03,"docs: #50, #63–#65 біріктірілгеннен кейінгі статус"

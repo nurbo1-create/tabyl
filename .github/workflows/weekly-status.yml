@@ -1,0 +1,29 @@
+name: Weekly status
+
+# ЗЖ 13: апталық статус-есеп. Әр дүйсенбі 09:00 (Астана, UTC+5) және қолмен.
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  status:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build report
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/weekly_status.py --out reports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weekly-status
+          path: reports/
