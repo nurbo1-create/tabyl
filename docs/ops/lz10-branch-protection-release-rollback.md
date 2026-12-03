@@ -1,5 +1,19 @@
 > **Дереккөз:** ЗЖ 10, Нурболдың жеке есебі (03.11.2026). Мәтін .docx есептен Markdown-ға өзгеріссіз көшірілді (02.12.2026). Код бойынша нақты жағдай — [docs/weeks.md](../weeks.md).
 
+> **03.12.2026 жаңарту.** Есептің мәтіні өзгертілмеді. 2-бөлімдегі NOT VERIFIED / PENDING жолдары енді тексерілді:
+>
+> | Талап | Нәтиже | Дәлел |
+> |---|---|---|
+> | PR required, 1 approval, force push және жоюға тыйым | Ruleset «Protect main — owner merges pull requests» белсенді | [branch-protection-check.md](branch-protection-check.md), 6-бөлім төменде ([#63](https://github.com/nurbo1-create/tabyl/pull/63)) |
+> | Required CI checks | `Backend checks`, `Frontend checks` | [#63](https://github.com/nurbo1-create/tabyl/pull/63) |
+> | Қызыл CI біріктіруді бұғаттай ма | Иә, тәжірибемен тексерілді: PR #59 | [branch-protection-check.md](branch-protection-check.md) |
+> | Review comments resolved | Қосылмаған: ruleset-те `required_review_thread_resolution: false` | GitHub API, 03.12.2026 |
+> | DORA метрикалары | 46 біріктіру; lead time медиана 0,6 сағ, p85 6,3 сағ; change failure rate 5/46 = 10,9 %; `main`-де CI бір рет те қызармаған | [dora-report.md](dora-report.md), скрипт [scripts/dora.py](../../scripts/dora.py), анықтамалар вики «Команда процесі» |
+>
+> **Жақсарту, сандық мақсатпен.** 46 біріктірудің 18-і CI қосылғанға дейін ([#17](https://github.com/nurbo1-create/tabyl/pull/17)) өтті. Мақсат: 04.12.2026-дан кейінгі PR-лардың 100 %-ы жасыл CI-мен біріктіріледі, change failure rate 10 %-дан төмен. Қайта санау: `python scripts/dora.py`, 10.12.2026.
+>
+> **Әлі жоқ.** Rollback чек-парағында шешімді кім және неше минутта қабылдайтыны жазылмаған; релиз репетициясы өткізілмеген (деплой жоқ).
+
 10-ЗЕРТХАНАЛЫҚ ЖҰМЫС БОЙЫНША ЖЕКЕ ЕСЕП
 
 Нурболдың бөлігі: Branch Protection, Code Review, Release Plan және Rollback

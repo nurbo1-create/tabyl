@@ -30,17 +30,17 @@ Repository: https://github.com/nurbo1-create/tabyl
 |---|---|---|---|
 | 1 | Еңбек нарығы, сәтсіз жоба талдауы, жоба карточкасы | [docs/portfolio/](docs/portfolio/lz01-labor-market-failed-project.md) | Tabyl жоба карточкасы: мәселе, М-1…М-3 метрикалары, команда, басты тәуекел |
 | 2 | Жеткізу моделі, ADR-001, жұмыс кеңістігі | [docs/adr/0001-delivery-model-hybrid.md](docs/adr/0001-delivery-model-hybrid.md) | Tabyl үшін hybrid: WBS + апталық итерациялар, PR арқылы жұмыс, [тақта](https://github.com/users/nurbo1-create/projects/2) |
-| 3 | Бизнес-кейс, қаржылық модель, жарғы | [docs/plan/](docs/plan/lz03-business-case-charter.md) | Tabyl бизнес-кейсі: 4 нұсқа, TCO, өтелу шегі (болжам мәндер белгіленген), жарғы |
-| 4 | Мүдделі тараптар, story map, бэклог, ФЕТ | [docs/requirements/](docs/requirements/lz04-stakeholders-story-map-backlog.md) | US-01…US-18 → ФЕТ, [ТЗ v1.0](docs/requirements/tz-v1.md); сұхбаттар әлі өткізілмеген |
-| 5 | WBS, релиздер, тәуелділіктер, RACI, capacity | [docs/plan/](docs/plan/lz05-wbs-releases-raci-capacity.md) | WBS 1.4.2 → сүзгілер, 1.5 → Smart Matching |
+| 3 | Бизнес-кейс, қаржылық модель, жарғы | [docs/plan/](docs/plan/lz03-business-case-charter.md), [docs/finmodel.ods](docs/finmodel.ods) | Tabyl бизнес-кейсі: 4 нұсқа, TCO, өтелу шегі (болжам мәндер белгіленген), жарғы |
+| 4 | Мүдделі тараптар, story map, бэклог, ФЕТ | [docs/requirements/](docs/requirements/lz04-stakeholders-story-map-backlog.md), [story map](docs/requirements/story-map.png), [трекердегі тарихтар](https://github.com/nurbo1-create/tabyl/issues?q=label%3Auser-story) | US-01…US-18 → ФЕТ, [ТЗ v1.0](docs/requirements/tz-v1.md); сұхбаттар әлі өткізілмеген |
+| 5 | WBS, релиздер, тәуелділіктер, RACI, capacity | [docs/plan/](docs/plan/lz05-wbs-releases-raci-capacity.md), [dependencies.md](docs/plan/dependencies.md) | WBS 1.4.2 → сүзгілер, 1.5 → Smart Matching |
 | 6 | Throughput, Monte Carlo | [notebooks/lz06_monte_carlo.ipynb](notebooks/lz06_monte_carlo.ipynb), [data/throughput.csv](data/throughput.csv), [docs/estimation/](docs/estimation/lz06-throughput-backlog.md) | ноутбук зерно 42-мен қайта іске қосылады |
-| 7 | RAID, тәуекелдер | [docs/security/](docs/security/lz07-raid-delivery-risks.md) | Argon2, CSRF, кіру лимиті, EXIF жою (`backend/app/core`, `media`) |
+| 7 | RAID, тәуекелдер | [docs/security/](docs/security/lz07-raid-delivery-risks.md) (EMV резерві), [шаралар трекерде](https://github.com/nurbo1-create/tabyl/issues?q=label%3Arisk) | Argon2, CSRF, кіру лимиті, EXIF жою (`backend/app/core`, `media`) |
 | 8 | SoW, UAT-01…08 | [docs/contract/](docs/contract/lz08-sow.md) | D-01, D-02 орындалды; D-03, D-04 — [CR-001](docs/change-requests/CR-001-mvp-scope.md) |
-| 9 | Workflow, WIP, DoR/DoD | [docs/process/](docs/process/lz09-workflow-wip-dod.md) | бір PR — бір міндет, [PR тізімі](https://github.com/nurbo1-create/tabyl/pulls?q=is%3Apr), [тақта](https://github.com/users/nurbo1-create/projects/2) WIP лимиттерімен |
-| 10 | Branch protection, релиз, rollback | [docs/ops/](docs/ops/lz10-branch-protection-release-rollback.md) | `main` ережесі, [ci.yml](.github/workflows/ci.yml) |
+| 9 | Workflow, WIP, DoR/DoD | [docs/process/](docs/process/lz09-workflow-wip-dod.md), [ағын метрикалары](docs/process/flow-metrics.md), [data/flow_prs.csv](data/flow_prs.csv) | бір PR — бір міндет, [PR тізімі](https://github.com/nurbo1-create/tabyl/pulls?q=is%3Apr), [тақта](https://github.com/users/nurbo1-create/projects/2) WIP лимиттерімен |
+| 10 | Branch protection, релиз, rollback | [docs/ops/](docs/ops/lz10-branch-protection-release-rollback.md), [DORA есебі](docs/ops/dora-report.md), [scripts/dora.py](scripts/dora.py) | `main` ережесі, [ci.yml](.github/workflows/ci.yml) |
 | 11 | Тестілеу стратегиясы, сапа қақпалары | [docs/qa/](docs/qa/lz11-test-strategy-quality-gates.md), [docs/qa-test-matrix.md](docs/qa-test-matrix.md) | backend және frontend автотесттері, демо-деректер генераторы |
-| 12 | ЖИ функциясы, ADR | [docs/adr/0002-ai-category-suggestion.md](docs/adr/0002-ai-category-suggestion.md) | шешім: MVP-ге қосылмады |
-| 13 | PM-ассистент, үнем есебі | [docs/pm-assistant/](docs/pm-assistant/lz13-process-card-savings.md) | — |
+| 12 | ЖИ функциясы, ADR | [docs/adr/0002-ai-category-suggestion.md](docs/adr/0002-ai-category-suggestion.md); тағы [ADR-0003](docs/adr/0003-sqlite-instead-of-postgresql.md) (SQLite) | шешім: MVP-ге қосылмады |
+| 13 | PM-ассистент, үнем есебі | [docs/pm-assistant/](docs/pm-assistant/lz13-process-card-savings.md), [scripts/weekly_status.py](scripts/weekly_status.py), [есеп](docs/pm-assistant/reports/status_2026-W49.md) | — |
 
 ## Команда және үлес
 
