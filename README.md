@@ -14,6 +14,7 @@ Repository: https://github.com/nurbo1-create/tabyl
 `demo1@example.com` … `demo8@example.com`, құпиясөз `Demo12345!`). Барлық деректер ойдан шығарылған.
 
 - **Демо және түпкілікті қабылдау:** [docs/demo.md](docs/demo.md) (4.1 сценарийі, нәтижелер, скриншоттар, шектеулер)
+- **Жоба тақтасы:** [GitHub Projects](https://github.com/users/nurbo1-create/projects/2) (бағандар, WIP лимиті, Owner/Size/Iteration/Risk ID; ережелері: [вики, «Команда процесі»](https://github.com/nurbo1-create/tabyl/wiki/Команда-процесі))
 - **API келісімшарты:** [docs/api-contract.md](docs/api-contract.md)
 - **Жоба курс апталары бойынша:** [docs/weeks.md](docs/weeks.md) (тақырып, зертханалық жұмыс және кодта не істелді)
 - **QA-матрица және релиз чек-парағы:** [docs/qa-test-matrix.md](docs/qa-test-matrix.md)
@@ -35,7 +36,7 @@ Repository: https://github.com/nurbo1-create/tabyl
 | 6 | Throughput, Monte Carlo | [notebooks/lz06_monte_carlo.ipynb](notebooks/lz06_monte_carlo.ipynb), [data/throughput.csv](data/throughput.csv), [docs/estimation/](docs/estimation/lz06-throughput-backlog.md) | ноутбук зерно 42-мен қайта іске қосылады |
 | 7 | RAID, тәуекелдер | [docs/security/](docs/security/lz07-raid-delivery-risks.md) | Argon2, CSRF, кіру лимиті, EXIF жою (`backend/app/core`, `media`) |
 | 8 | SoW, UAT-01…08 | [docs/contract/](docs/contract/lz08-sow.md) | D-01, D-02 орындалды; D-03, D-04 — [CR-001](docs/change-requests/CR-001-mvp-scope.md) |
-| 9 | Workflow, WIP, DoR/DoD | [docs/process/](docs/process/lz09-workflow-wip-dod.md) | бір PR — бір міндет, [PR тізімі](https://github.com/nurbo1-create/tabyl/pulls?q=is%3Apr) |
+| 9 | Workflow, WIP, DoR/DoD | [docs/process/](docs/process/lz09-workflow-wip-dod.md) | бір PR — бір міндет, [PR тізімі](https://github.com/nurbo1-create/tabyl/pulls?q=is%3Apr), [тақта](https://github.com/users/nurbo1-create/projects/2) WIP лимиттерімен |
 | 10 | Branch protection, релиз, rollback | [docs/ops/](docs/ops/lz10-branch-protection-release-rollback.md) | `main` ережесі, [ci.yml](.github/workflows/ci.yml) |
 | 11 | Тестілеу стратегиясы, сапа қақпалары | [docs/qa/](docs/qa/lz11-test-strategy-quality-gates.md), [docs/qa-test-matrix.md](docs/qa-test-matrix.md) | backend және frontend автотесттері, демо-деректер генераторы |
 | 12 | ЖИ функциясы, ADR | [docs/adr/0002-ai-category-suggestion.md](docs/adr/0002-ai-category-suggestion.md) | шешім: MVP-ге қосылмады |

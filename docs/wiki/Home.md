@@ -11,6 +11,6 @@ Tabyl — жоғалған және табылған заттарды іздеу
 | [Шешімдер журналы](Шешімдер-журналы) | Негізгі шешімдер, күні, себебі, сілтемесі |
 | [Тапсыру журналы](Тапсыру-журналы) | Әр ЗЖ бойынша жол: нөмірі, күні, артефактілер, кім жасады |
 
-Репозиторий: https://github.com/nurbo1-create/tabyl · ТЗ: [docs/requirements/tz-v1.md](https://github.com/nurbo1-create/tabyl/blob/main/docs/requirements/tz-v1.md) · Апталар бойынша карта: [docs/weeks.md](https://github.com/nurbo1-create/tabyl/blob/main/docs/weeks.md)
+Репозиторий: https://github.com/nurbo1-create/tabyl · Тақта: [GitHub Projects](https://github.com/users/nurbo1-create/projects/2) · ТЗ: [docs/requirements/tz-v1.md](https://github.com/nurbo1-create/tabyl/blob/main/docs/requirements/tz-v1.md) · Апталар бойынша карта: [docs/weeks.md](https://github.com/nurbo1-create/tabyl/blob/main/docs/weeks.md)
 
 Бұл беттердің көшірмесі репозиторийде: `docs/wiki/`.
