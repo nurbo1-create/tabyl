@@ -4,7 +4,7 @@ import { ApiError } from '../src/api/errors'
 import type { ListingsApi } from '../src/api/listings'
 import type { ListingDetails } from '../src/api/types'
 import { contactHref } from '../src/features/listings/contactHref'
-import { fakeListingsApi, renderApp } from './renderApp'
+import { fakeListingsApi, renderApp, TEST_USER } from './renderApp'
 
 const base: ListingDetails = {
   id: 'abc',
@@ -42,12 +42,44 @@ describe('listing details', () => {
     expect(contact).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
-  it('hides the contact block when the author did not publish one', async () => {
+  it('tells a signed-in user when the author did not publish a contact', async () => {
     const listing = { ...base, contact_method: null, contact_value: null }
-    renderApp('/listings/abc', 'ru', { listings: apiReturning(vi.fn().mockResolvedValue(listing)) })
+    renderApp('/listings/abc', 'ru', {
+      listings: apiReturning(vi.fn().mockResolvedValue(listing)),
+      user: TEST_USER,
+    })
 
     expect(await screen.findByText('Автор не опубликовал контакт.')).toBeInTheDocument()
     expect(screen.queryByText('@example_test_contact')).not.toBeInTheDocument()
+  })
+
+  it('asks a guest to sign in instead of showing a contact (R-D01)', async () => {
+    // The real API sends no contact to guests.
+    const listing = { ...base, contact_method: null, contact_value: null }
+    const { router } = renderApp('/listings/abc', 'kk', {
+      listings: apiReturning(vi.fn().mockResolvedValue(listing)),
+    })
+
+    const link = await screen.findByRole('link', { name: 'Байланысу үшін кіріңіз' })
+    expect(link).toHaveAttribute('href', '/login')
+    expect(screen.queryByText('@example_test_contact')).not.toBeInTheDocument()
+
+    link.click()
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/login')
+    expect(router.state.location.state).toEqual({ from: '/listings/abc' })
+  })
+
+  it('mock backend hides the contact from guests and shows it after sign-in', async () => {
+    const { createMockBackend } = await import('../src/api/mockBackend')
+    const guest = createMockBackend({ latencyMs: 0, signedIn: false })
+    const signedIn = createMockBackend({ latencyMs: 0, signedIn: true })
+    const first = (await guest.listings.list({ page: 1, page_size: 50 })).items.map((i) => i.id)
+    const withContact = await Promise.all(first.map((id) => signedIn.listings.get(id)))
+    const id = withContact.find((l) => l.contact_value)!.id
+
+    expect((await guest.listings.get(id)).contact_value).toBeNull()
+    expect((await signedIn.listings.get(id)).contact_value).toBeTruthy()
   })
 
   it('shows a not-found message for a missing listing', async () => {

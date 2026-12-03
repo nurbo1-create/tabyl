@@ -237,7 +237,9 @@ export function createMockListingsApi(records: MockRecord[], session: MockSessio
           listing.id === id && (listing.status === 'ACTIVE' || listing.owner_id === session.userId),
       )
       if (!item) throw new ApiError(404, 'Listing not found')
-      return details(item)
+      // R-D01: like the real backend, guests never receive the contact.
+      const full = details(item)
+      return session.userId ? full : { ...full, contact_method: null, contact_value: null }
     },
 
     async create(input) {

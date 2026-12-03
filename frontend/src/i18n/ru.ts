@@ -89,6 +89,7 @@ export const ru: Messages = {
   'details.contact': 'Контакт',
   'details.contactNote': 'Автор согласился показать этот контакт.',
   'details.noContact': 'Автор не опубликовал контакт.',
+  'details.signInForContact': 'Войдите, чтобы увидеть контакт',
   'details.noPhoto': 'Нет фото',
   'details.notFound': 'Объявление не найдено',
   'details.notFoundLead': 'Возможно, его закрыли или удалили.',
