@@ -9,6 +9,8 @@ import { PageHeader } from '../components/PageHeader'
 import { ErrorState } from '../components/States'
 import { COLOR_SWATCH } from '../features/listings/colors'
 import { contactHref } from '../features/listings/contactHref'
+import type { FromState } from '../features/auth/returnPath'
+import { useAuth } from '../features/auth/useAuth'
 import { MatchesSection } from '../features/listings/MatchesSection'
 import { PhotoFrame } from '../features/listings/PhotoFrame'
 import { StatusBadge, TypeBadge } from '../features/listings/TypeBadge'
@@ -23,7 +25,11 @@ export function ListingDetailsPage() {
   const { t } = useI18n()
   const { listings } = useApi()
   const { id = '' } = useParams()
-  const { state, retry } = useAsync(`listing:${id}`, (signal) => listings.get(id, signal))
+  // Кіру күйі кілтте: кірген соң бет қайта жүктеліп, байланыс келеді (R-D01).
+  const { status: authStatus } = useAuth()
+  const { state, retry } = useAsync(`listing:${id}:${authStatus}`, (signal) =>
+    listings.get(id, signal),
+  )
   // Жаңа хабарландыру жасалғаннан кейін осында келсек, «жарияланды» хабарламасын көрсетеміз.
   const navState = useLocation().state as Partial<CreatedState> | null
   const created = navState?.created ? navState : null
@@ -71,6 +77,11 @@ export function ListingDetailsPage() {
 /** Хабарландыру деректері: фото, түр, атау, сипаттама, санат, қала, күндер және байланыс. */
 function Details({ listing }: { listing: ListingDetails }) {
   const { t, locale } = useI18n()
+  const { status: authStatus } = useAuth()
+  const location = useLocation()
+  // R-D01: қонаққа сервер байланысты мүлде жібермейді, сондықтан кіруді ұсынамыз.
+  const guest = authStatus === 'anonymous'
+  const returnTo: FromState = { from: `${location.pathname}${location.search}` }
   // Байланыс тек автор келісім берсе ғана келеді (екі өріс те бар болуы керек).
   const hasContact = Boolean(listing.contact_method && listing.contact_value)
 
@@ -148,6 +159,12 @@ function Details({ listing }: { listing: ListingDetails }) {
           </h2>
           {hasContact && listing.contact_method && listing.contact_value ? (
             <ContactLine method={listing.contact_method} value={listing.contact_value} />
+          ) : guest ? (
+            <p className={styles.muted}>
+              <Link to="/login" state={returnTo}>
+                {t('details.signInForContact')}
+              </Link>
+            </p>
           ) : (
             <p className={styles.muted}>{t('details.noContact')}</p>
           )}

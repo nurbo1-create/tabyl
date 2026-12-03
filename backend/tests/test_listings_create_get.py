@@ -172,15 +172,50 @@ def test_registration_email_is_never_published(author: TestClient) -> None:
 # --- read -------------------------------------------------------------------
 
 
-def test_guest_sees_active_listing_with_consented_contact(app, author: TestClient) -> None:
+def test_guest_sees_active_listing_without_contact(app, author: TestClient) -> None:
+    """R-D01 (ЛЗ 7): a guest gets no contact, not even in the API response."""
     created = create_listing(author)
 
     with make_client(app) as guest:
         response = guest.get(f"{LISTINGS}/{created['id']}")
 
     assert response.status_code == 200
-    assert response.json() == created
+    body = response.json()
+    assert body == {**created, "contact_method": None, "contact_value": None}
+    assert "example_test_contact" not in response.text
     assert "owner_id" not in response.text
+
+
+def test_signed_in_user_sees_consented_contact(app, author: TestClient) -> None:
+    created = create_listing(author)
+
+    with make_client(app) as other:
+        sign_up_and_in(other, "bob")
+        body = other.get(f"{LISTINGS}/{created['id']}").json()
+
+    assert body["contact_method"] == "TELEGRAM"
+    assert body["contact_value"] == "@example_test_contact"
+
+
+def test_contact_hidden_again_after_logout(app) -> None:
+    with make_client(app) as client:
+        sign_up_and_in(client, "alice")
+        created = create_listing(client)
+        assert client.get(f"{LISTINGS}/{created['id']}").json()["contact_value"]
+
+        client.post("/api/v1/auth/logout")
+
+        assert client.get(f"{LISTINGS}/{created['id']}").json()["contact_value"] is None
+
+
+def test_no_consent_means_no_contact_even_when_signed_in(app, author: TestClient) -> None:
+    created = create_listing(author, contact_consent=False, contact_method=None, contact_value=None)
+
+    with make_client(app) as other:
+        sign_up_and_in(other, "bob")
+        body = other.get(f"{LISTINGS}/{created['id']}").json()
+
+    assert body["contact_method"] is None and body["contact_value"] is None
 
 
 def test_unknown_and_malformed_ids_are_404(client: TestClient) -> None:

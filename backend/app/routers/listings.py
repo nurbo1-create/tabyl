@@ -79,7 +79,10 @@ def to_summary(listing: ListingRecord) -> ListingSummary:
     )
 
 
-def to_details(listing: ListingRecord) -> ListingDetails:
+def to_details(listing: ListingRecord, *, signed_in: bool) -> ListingDetails:
+    """Details for the API. The contact is shown only when the author consented **and**
+    the viewer is signed in (risk R-D01, ЛЗ 7): guests get ``null`` even in the JSON."""
+    show_contact = listing.contact_consent and signed_in
     return ListingDetails(
         id=listing.id,
         type=listing.type,
@@ -93,8 +96,8 @@ def to_details(listing: ListingRecord) -> ListingDetails:
         created_at=listing.created_at,
         description=listing.description,
         approximate_location=listing.approximate_location,
-        contact_method=listing.contact_method if listing.contact_consent else None,
-        contact_value=listing.contact_value if listing.contact_consent else None,
+        contact_method=listing.contact_method if show_contact else None,
+        contact_value=listing.contact_value if show_contact else None,
         updated_at=listing.updated_at,
     )
 
@@ -156,7 +159,7 @@ def create_listing(body: ListingCreate, user: CurrentUser, listings: ListingsDep
         listing = listings.create(user.id, body)
     except EventDateInFuture:
         raise HTTPException(422, detail=FUTURE_DATE) from None
-    return to_details(listing)
+    return to_details(listing, signed_in=True)
 
 
 @router.get(
@@ -205,7 +208,7 @@ def get_listing(listing_id: str, viewer: OptionalUser, listings: ListingsDep) ->
         listing = listings.get_visible(_parse_id(listing_id), viewer.id if viewer else None)
     except ListingNotFound:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=LISTING_NOT_FOUND) from None
-    return to_details(listing)
+    return to_details(listing, signed_in=viewer is not None)
 
 
 @router.get(
@@ -243,7 +246,7 @@ def update_status(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=LISTING_NOT_FOUND) from None
     except NotListingOwner:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail=NOT_OWNER) from None
-    return to_details(listing)
+    return to_details(listing, signed_in=True)
 
 
 @router.post(
@@ -290,4 +293,4 @@ def upload_photo(
         storage.delete(name)  # nothing half-saved (master plan 2.3)
         raise
     storage.delete(old_name)
-    return to_details(updated)
+    return to_details(updated, signed_in=True)
