@@ -1,0 +1,42 @@
+{"id": "D01", "text": "Жатақхана маңында студенттік билетімді жоғалттым, көк мұқабасы бар.", "lang": "kk", "difficulty": "easy", "label": "DOCUMENTS", "annotator": "claude-draft"}
+{"id": "D02", "text": "Аялдамадан біреудің жеке куәлігін таптым, иесі жазсын.", "lang": "kk", "difficulty": "easy", "label": "DOCUMENTS", "annotator": "claude-draft"}
+{"id": "D03", "text": "Потерял паспорт в синей обложке возле главного корпуса.", "lang": "ru", "difficulty": "easy", "label": "DOCUMENTS", "annotator": "claude-draft"}
+{"id": "D04", "text": "Нашла зачётную книжку в аудитории 305, отдам владельцу.", "lang": "ru", "difficulty": "easy", "label": "DOCUMENTS", "annotator": "claude-draft"}
+{"id": "D05", "text": "пропуск табылды", "lang": "mix", "difficulty": "hard", "label": "DOCUMENTS", "annotator": "claude-draft"}
+{"id": "D06", "text": "Права жоғалды, на имя студента, ақ түсті карточка.", "lang": "mix", "difficulty": "hard", "label": "DOCUMENTS", "annotator": "claude-draft"}
+{"id": "E01", "text": "Кітапханада қара телефон қалдырып кеттім.", "lang": "kk", "difficulty": "easy", "label": "ELECTRONICS", "annotator": "claude-draft"}
+{"id": "E02", "text": "Спортзалдан ақ құлаққап таптым, кейсімен бірге.", "lang": "kk", "difficulty": "easy", "label": "ELECTRONICS", "annotator": "claude-draft"}
+{"id": "E03", "text": "Нашёл ноутбук в коворкинге на втором этаже.", "lang": "ru", "difficulty": "easy", "label": "ELECTRONICS", "annotator": "claude-draft"}
+{"id": "E04", "text": "Потерялся павербанк чёрного цвета в автобусе.", "lang": "ru", "difficulty": "easy", "label": "ELECTRONICS", "annotator": "claude-draft"}
+{"id": "E05", "text": "AirPods кейсі", "lang": "kk", "difficulty": "hard", "label": "ELECTRONICS", "annotator": "claude-draft"}
+{"id": "E06", "text": "Айфон түсіріп алдым, экраны сызылған, чехол прозрачный.", "lang": "mix", "difficulty": "hard", "label": "ELECTRONICS", "annotator": "claude-draft"}
+{"id": "K01", "text": "Үй кілттерімді жоғалттым, сары брелогы бар.", "lang": "kk", "difficulty": "easy", "label": "KEYS", "annotator": "claude-draft"}
+{"id": "K02", "text": "Тұрақтан көлік кілтін таптым.", "lang": "kk", "difficulty": "easy", "label": "KEYS", "annotator": "claude-draft"}
+{"id": "K03", "text": "Нашла связку ключей у входа в столовую.", "lang": "ru", "difficulty": "easy", "label": "KEYS", "annotator": "claude-draft"}
+{"id": "K04", "text": "Потерял ключ от машины с брелоком сигнализации.", "lang": "ru", "difficulty": "easy", "label": "KEYS", "annotator": "claude-draft"}
+{"id": "K05", "text": "брелок с домофоном", "lang": "ru", "difficulty": "hard", "label": "KEYS", "annotator": "claude-draft"}
+{"id": "K06", "text": "Кілт от квартиры, на синем шнурке, жатақхана жанында.", "lang": "mix", "difficulty": "hard", "label": "KEYS", "annotator": "claude-draft"}
+{"id": "C01", "text": "Дәлізде қызыл шарф қалып қойыпты.", "lang": "kk", "difficulty": "easy", "label": "CLOTHING", "annotator": "claude-draft"}
+{"id": "C02", "text": "Қара қолғабымды автобуста ұмытып кеттім.", "lang": "kk", "difficulty": "easy", "label": "CLOTHING", "annotator": "claude-draft"}
+{"id": "C03", "text": "Нашли куртку синего цвета в гардеробе.", "lang": "ru", "difficulty": "easy", "label": "CLOTHING", "annotator": "claude-draft"}
+{"id": "C04", "text": "Потеряла перчатки коричневые на остановке.", "lang": "ru", "difficulty": "easy", "label": "CLOTHING", "annotator": "claude-draft"}
+{"id": "C05", "text": "бөрік", "lang": "kk", "difficulty": "hard", "label": "CLOTHING", "annotator": "claude-draft"}
+{"id": "C06", "text": "Кофта қалды в спортзале, сұр түсті.", "lang": "mix", "difficulty": "hard", "label": "CLOTHING", "annotator": "claude-draft"}
+{"id": "P01", "text": "Сұр мысығымыз үйден шығып кетті, мойнында қарғыбау бар.", "lang": "kk", "difficulty": "easy", "label": "PETS", "annotator": "claude-draft"}
+{"id": "P02", "text": "Саябақтан қоңыр күшік таптым, қазір өзімде.", "lang": "kk", "difficulty": "easy", "label": "PETS", "annotator": "claude-draft"}
+{"id": "P03", "text": "Пропала белая кошка, отзывается на кличку.", "lang": "ru", "difficulty": "easy", "label": "PETS", "annotator": "claude-draft"}
+{"id": "P04", "text": "Нашёлся щенок у общежития, очень голодный.", "lang": "ru", "difficulty": "easy", "label": "PETS", "annotator": "claude-draft"}
+{"id": "P05", "text": "Попугай ұшып кетті", "lang": "mix", "difficulty": "hard", "label": "PETS", "annotator": "claude-draft"}
+{"id": "P06", "text": "Собака потерялась, үлкен, ақ түсті.", "lang": "mix", "difficulty": "hard", "label": "PETS", "annotator": "claude-draft"}
+{"id": "A01", "text": "Аудиторияда қара рюкзак қалып қойды.", "lang": "kk", "difficulty": "easy", "label": "ACCESSORIES", "annotator": "claude-draft"}
+{"id": "A02", "text": "Қоңыр әмиянымды дүкенде жоғалттым.", "lang": "kk", "difficulty": "easy", "label": "ACCESSORIES", "annotator": "claude-draft"}
+{"id": "A03", "text": "Нашёл часы на беговой дорожке стадиона.", "lang": "ru", "difficulty": "easy", "label": "ACCESSORIES", "annotator": "claude-draft"}
+{"id": "A04", "text": "Потеряла очки в коричневой оправе.", "lang": "ru", "difficulty": "easy", "label": "ACCESSORIES", "annotator": "claude-draft"}
+{"id": "A05", "text": "Әмиянымның ішінде права мен студенческий болды.", "lang": "mix", "difficulty": "hard", "label": "ACCESSORIES", "annotator": "claude-draft"}
+{"id": "A06", "text": "сумка", "lang": "ru", "difficulty": "hard", "label": "ACCESSORIES", "annotator": "claude-draft"}
+{"id": "O01", "text": "Кіреберісте сары қолшатыр қалды.", "lang": "kk", "difficulty": "easy", "label": "OTHER", "annotator": "claude-draft"}
+{"id": "O02", "text": "Кітапханадан алынған кітапты жоғалттым.", "lang": "kk", "difficulty": "easy", "label": "OTHER", "annotator": "claude-draft"}
+{"id": "O03", "text": "Нашёлся синий велосипед у стоянки.", "lang": "ru", "difficulty": "easy", "label": "OTHER", "annotator": "claude-draft"}
+{"id": "O04", "text": "Потерял чёрный зонт в маршрутке.", "lang": "ru", "difficulty": "easy", "label": "OTHER", "annotator": "claude-draft"}
+{"id": "O05", "text": "Ит қарғыбауы табылды, жасыл.", "lang": "kk", "difficulty": "hard", "label": "OTHER", "annotator": "claude-draft"}
+{"id": "O06", "text": "Термос забыла в аудитории, көк түсті.", "lang": "mix", "difficulty": "hard", "label": "OTHER", "annotator": "claude-draft"}
