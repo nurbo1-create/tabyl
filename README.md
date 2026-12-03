@@ -21,11 +21,16 @@ Repository: https://github.com/nurbo1-create/tabyl
 
 ## Зертханалық жұмыстар бойынша артефактілер
 
-Әр ЗЖ нәтижесі методичкадағы бумада жатыр. 1–4 ЗЖ басқа оқу жобасы («Өтінім») бойынша орындалды;
-Tabyl 5-ЗЖ-дан басталды (толығырақ: [docs/weeks.md](docs/weeks.md)).
+Әр ЗЖ нәтижесі методичкадағы бумада жатыр. 1–4 ЗЖ басқа оқу жобасы («Өтінім») бойынша орындалды,
+олардың есептері де осында, өзгертілмей көшірілген; Tabyl 5-ЗЖ-дан басталды (толығырақ: [docs/weeks.md](docs/weeks.md)).
+Әр ЗЖ-ның тапсыру жолы: [вики, «Тапсыру журналы»](https://github.com/nurbo1-create/tabyl/wiki/Тапсыру-журналы) (көшірмесі [docs/wiki/](docs/wiki/Home.md)).
 
 | ЗЖ | Тақырып | Артефакт | Кодтағы дәлел |
 |---|---|---|---|
+| 1 | Еңбек нарығы, сәтсіз жоба талдауы, жоба карточкасы | [docs/portfolio/](docs/portfolio/lz01-labor-market-failed-project.md) | — («Өтінім») |
+| 2 | Жеткізу моделі, ADR-001, жұмыс кеңістігі | [docs/adr/0001-delivery-model-hybrid.md](docs/adr/0001-delivery-model-hybrid.md) | hybrid модель; Tabyl-да PR арқылы жұмыс тәртібі |
+| 3 | Бизнес-кейс, қаржылық модель, жарғы | [docs/plan/](docs/plan/lz03-business-case-charter.md) | — («Өтінім») |
+| 4 | Мүдделі тараптар, story map, бэклог, ФЕТ | [docs/requirements/](docs/requirements/lz04-stakeholders-story-map-backlog.md) | Tabyl талаптары: [ТЗ v1.0](docs/requirements/tz-v1.md) |
 | 5 | WBS, релиздер, тәуелділіктер, RACI, capacity | [docs/plan/](docs/plan/lz05-wbs-releases-raci-capacity.md) | WBS 1.4.2 → сүзгілер, 1.5 → Smart Matching |
 | 6 | Throughput, Monte Carlo | [notebooks/lz06_monte_carlo.ipynb](notebooks/lz06_monte_carlo.ipynb), [data/throughput.csv](data/throughput.csv), [docs/estimation/](docs/estimation/lz06-throughput-backlog.md) | ноутбук зерно 42-мен қайта іске қосылады |
 | 7 | RAID, тәуекелдер | [docs/security/](docs/security/lz07-raid-delivery-risks.md) | Argon2, CSRF, кіру лимиті, EXIF жою (`backend/app/core`, `media`) |
