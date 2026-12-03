@@ -3,7 +3,8 @@
 Run locally after `alembic upgrade head`: uvicorn app.main:app --reload --port 8000
 """
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 
 from fastapi import FastAPI
@@ -21,6 +22,24 @@ from app.services.auth_service import AuthService, utc_now
 from app.services.listings_service import ListingsService
 from app.services.storage import InMemoryStore
 
+REQUIRED_TABLES = ("users", "sessions", "listings")
+
+
+def check_schema(database_url: str) -> None:
+    """Fail fast with a clear message instead of 500s if migrations were not applied."""
+    from sqlalchemy import create_engine, inspect
+
+    engine = create_engine(database_url)
+    try:
+        missing = [t for t in REQUIRED_TABLES if not inspect(engine).has_table(t)]
+    finally:
+        engine.dispose()
+    if missing:
+        raise RuntimeError(
+            f"Database {database_url} has no tables {missing}. "
+            "Run `alembic upgrade head` in backend/ first."
+        )
+
 
 def create_app(
     settings: Settings | None = None,
@@ -29,6 +48,13 @@ def create_app(
 ) -> FastAPI:
     settings = settings or get_settings()
     docs = settings.docs_enabled
+    opens_sqlite = store is None and settings.env != "test"
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        if opens_sqlite:
+            check_schema(settings.database_url)
+        yield
 
     app = FastAPI(
         title=settings.app_name,
@@ -37,6 +63,7 @@ def create_app(
         docs_url="/docs" if docs else None,
         redoc_url=None,
         openapi_url="/openapi.json" if docs else None,
+        lifespan=lifespan,
     )
 
     if store is None:

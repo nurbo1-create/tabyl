@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from app import __version__
 from app.core.config import Settings
 from app.main import create_app
+from app.services.storage import InMemoryStore
 
 
 def test_health_ok(client: TestClient) -> None:
@@ -31,7 +32,7 @@ def test_docs_and_openapi_available_in_dev(client: TestClient) -> None:
 
 
 def test_docs_hidden_in_production() -> None:
-    with TestClient(create_app(Settings(env="production"))) as prod:
+    with TestClient(create_app(Settings(env="production"), store=InMemoryStore())) as prod:
         assert prod.get("/docs").status_code == 404
         assert prod.get("/openapi.json").status_code == 404
         assert prod.get("/health").status_code == 200

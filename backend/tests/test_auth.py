@@ -131,13 +131,16 @@ def test_wrong_password_and_unknown_email_look_the_same(client: TestClient) -> N
 
 
 def test_session_token_is_stored_hashed(app, client: TestClient) -> None:
+    from app.core.auth import hash_session_token
+
     register(client)
     token = login(client).cookies[COOKIE]
 
-    sessions = app.state.auth_service._sessions._sessions.values()
-    assert len(sessions) == 1
-    session = next(iter(sessions))
-    assert session.token_hash != token and len(session.token_hash) == 64
+    sessions = app.state.auth_service._sessions
+    assert sessions.get_session_by_token_hash(token) is None  # the raw token is not a key
+    stored = sessions.get_session_by_token_hash(hash_session_token(token))
+    assert stored is not None
+    assert stored.token_hash != token and len(stored.token_hash) == 64
 
 
 # --- me ---------------------------------------------------------------------
@@ -161,7 +164,7 @@ def test_me_without_session_is_401(client: TestClient) -> None:
 
 
 def test_me_with_forged_cookie_is_401(client: TestClient) -> None:
-    client.cookies.set(COOKIE, "forged-token", domain="testserver")
+    client.cookies.set(COOKIE, "forged-token", domain="testserver.local")
 
     assert client.get(f"{API}/me").status_code == 401
 
@@ -179,7 +182,8 @@ def test_logout_invalidates_session_on_server(client: TestClient) -> None:
     assert response.content == b""
     assert client.get(f"{API}/me").status_code == 401
     # Replaying the old cookie does not work either: the session is revoked server-side.
-    client.cookies.set(COOKIE, token, domain="testserver")
+    client.cookies.set(COOKIE, token, domain="testserver.local")
+    assert client.cookies.get(COOKIE) == token  # the old cookie really is sent again
     assert client.get(f"{API}/me").status_code == 401
 
 

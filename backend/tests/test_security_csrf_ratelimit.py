@@ -143,11 +143,12 @@ def test_same_origin_accepted(client: TestClient) -> None:
 def test_vite_dev_origin_allowed_in_development() -> None:
     from app.core.config import Settings
     from app.main import create_app
+    from app.services.storage import InMemoryStore
 
-    with make_client(create_app(Settings(env="development"))) as dev:
+    with make_client(create_app(Settings(env="development"), store=InMemoryStore())) as dev:
         ok = dev.post(f"{AUTH}/logout", headers={"Origin": "http://localhost:5173"})
         assert ok.status_code == 204
-    with make_client(create_app(Settings(env="production"))) as prod:
+    with make_client(create_app(Settings(env="production"), store=InMemoryStore())) as prod:
         refused = prod.post(f"{AUTH}/logout", headers={"Origin": "http://localhost:5173"})
         assert refused.json() == ORIGIN_FAILED
 
