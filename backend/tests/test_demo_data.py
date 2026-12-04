@@ -53,3 +53,28 @@ def test_demo_catalog_is_browsable_and_has_matches(migrated_db, tmp_path) -> Non
 
         login = {"email": "demo1@example.com", "password": DEMO_PASSWORD}
         assert client.post(f"{AUTH}/login", json=login).status_code == 200
+
+
+def test_demo_photo_prefers_stock_photo_without_metadata(tmp_path, monkeypatch) -> None:
+    import io
+
+    from PIL import Image
+
+    from app.db import demo_data
+
+    item = demo_data.ITEMS[0]
+    color = item.colors[0]
+    monkeypatch.setattr(demo_data, "PHOTOS_DIR", tmp_path)
+    data, extension = demo_data._demo_photo(item, color)
+    assert extension == "png"  # no stock photo yet: falls back to the drawing
+
+    exif = Image.Exif()
+    exif[0x010F] = "CameraMaker"
+    Image.new("RGB", (640, 480), (40, 80, 160)).save(
+        tmp_path / f"00_{color}.jpg", format="JPEG", exif=exif
+    )
+    data, extension = demo_data._demo_photo(item, color)
+    assert extension == "jpg"
+    with Image.open(io.BytesIO(data)) as image:
+        assert image.format == "JPEG"
+        assert not image.getexif()
